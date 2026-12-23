@@ -109,8 +109,8 @@ body.cutscene-active .shield-box,body.cutscene-active .wave-pill,body.cutscene-a
 /* ===== 答题后过场特写 ===== */
 #cutsceneFx{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;transition:opacity .22s ease;overflow:hidden}
 #cutsceneFx.show{opacity:1}
-#cutsceneFx .vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 42%,rgba(25,18,55,.42) 78%,rgba(10,8,35,.68) 100%)}
-#cutsceneFx.wrong .vignette{background:radial-gradient(ellipse at center,transparent 36%,rgba(105,8,18,.45) 76%,rgba(55,0,8,.78) 100%)}
+#cutsceneFx .vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 52%,rgba(25,18,55,.26) 82%,rgba(10,8,35,.46) 100%)}
+#cutsceneFx.wrong .vignette{background:radial-gradient(ellipse at center,transparent 48%,rgba(105,8,18,.34) 80%,rgba(55,0,8,.6) 100%)}
 #cutsceneFx .speedlines{position:absolute;inset:-22%;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.34) 0deg 1.2deg,transparent 1.2deg 7deg);-webkit-mask-image:radial-gradient(circle,transparent 34%,#000 72%);mask-image:radial-gradient(circle,transparent 34%,#000 72%);animation:speedSpin 2.8s linear infinite}
 #cutsceneFx.correct .speedlines{opacity:.75}
 #cutsceneFx.wrong .speedlines{opacity:.28;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,90,90,.4) 0deg 1.4deg,transparent 1.4deg 8deg)}
@@ -154,7 +154,10 @@ body.cutscene-active .shield-box,body.cutscene-active .wave-pill,body.cutscene-a
 .book-item{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:3px solid #24304d;border-radius:16px;padding:11px 18px;margin-bottom:10px;font-size:18px;font-weight:900;color:#fff}
 .book-item small{display:block;font-size:13px;font-weight:600;opacity:.92}
 .set-row{display:flex;justify-content:space-between;align-items:center;margin:14px 0;font-size:17px;font-weight:800}
-.set-row select{font-size:17px;padding:7px 12px;border:2.5px solid #24304d;border-radius:11px;font-family:inherit;font-weight:800}
+.set-row select{font-size:17px;padding:7px 12px;border:2.5px solid #24304d;border-radius:11px;font-family:inherit;font-weight:800;max-width:300px}
+.voice-controls{display:flex;gap:9px;align-items:center}
+.voice-controls select{max-width:235px;font-size:15px}
+.btn.small{font-size:15px;padding:8px 17px;border-width:2.5px;border-radius:12px;box-shadow:0 3px 0 #24304d}
 #portraitGate{position:fixed;inset:0;z-index:60;background:linear-gradient(180deg,#79c7f2,#b8e6c9);display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;text-align:center;padding:30px}
 #portraitGate .phone{font-size:74px;animation:rotatePhone 1.6s ease-in-out infinite}
 @keyframes rotatePhone{0%,100%{transform:rotate(0)}50%{transform:rotate(90deg)}}
@@ -587,7 +590,7 @@ const LS = {
   get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } },
   set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
 };
-let settings = Object.assign({newWords:8,questions:12,waves:5}, LS.get("wr_settings",{}));
+let settings = Object.assign({newWords:8,questions:12,waves:5,voice:"auto"}, LS.get("wr_settings",{}));
 let progress = LS.get("wr_progress",{});
 let coins = LS.get("wr_coins",0);
 let selectedBook = LS.get("wr_book",null);
@@ -622,20 +625,24 @@ function isPaused(){ return G.paused || G.portrait; }
 /* ============ Three.js 基础 ============ */
 const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+if(THREE.sRGBEncoding!==undefined)renderer.outputEncoding=THREE.sRGBEncoding;
+if(THREE.LinearToneMapping!==undefined){ renderer.toneMapping=THREE.LinearToneMapping; renderer.toneMappingExposure=1.16; }
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 $("gl").appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x8fd3f4);
-scene.fog = new THREE.Fog(0xa8dcf5, 26, 60);
+scene.background = new THREE.Color(0x8fd3f4); if(scene.background.convertSRGBToLinear)scene.background.convertSRGBToLinear();
+const fogColor=new THREE.Color(0xa8dcf5); if(fogColor.convertSRGBToLinear)fogColor.convertSRGBToLinear();
+scene.fog = new THREE.Fog(fogColor, 26, 60);
 const camera = new THREE.PerspectiveCamera(44, 16/9, 0.1, 120);
 const camHome = {pos:new THREE.Vector3(0.4,4.6,14.5), look:new THREE.Vector3(1.2,1.7,0)};
 const camBattle = {pos:new THREE.Vector3(0,8.2,14.8), look:new THREE.Vector3(0,0.9,-0.6)};
 const camCutscene = {pos:new THREE.Vector3(0,2.15,7.0), look:new THREE.Vector3(0,1.3,1.2)};
 let camTarget = camHome;
 camera.position.copy(camHome.pos); camera.lookAt(camHome.look);
-scene.add(new THREE.HemisphereLight(0xcfeaff,0x7fbf6a,0.95));
-const sun = new THREE.DirectionalLight(0xfff2d8,1.15);
+scene.add(new THREE.HemisphereLight(0xe6f4ff,0x8fd67e,1.28));
+scene.add(new THREE.AmbientLight(0xfff4e0,0.3));
+const sun = new THREE.DirectionalLight(0xfff2d8,1.38);
 sun.position.set(8,14,7); sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
 sun.shadow.camera.left=-14; sun.shadow.camera.right=14; sun.shadow.camera.top=14; sun.shadow.camera.bottom=-14;
@@ -649,7 +656,9 @@ function resize(){
 window.addEventListener("resize",resize);
 
 /* 材质/几何小工具 */
-function mat(color,opts){ return new THREE.MeshStandardMaterial(Object.assign({color:color,roughness:0.62,metalness:0.03},opts||{})); }
+function srgbColor(hex){ const c=new THREE.Color(hex); if(c.convertSRGBToLinear)c.convertSRGBToLinear(); return c; }
+function mat(color,opts){ const o=Object.assign({roughness:0.62,metalness:0.03},opts||{}); o.color=srgbColor(color);
+  if(o.emissive!==undefined)o.emissive=srgbColor(o.emissive); return new THREE.MeshStandardMaterial(o); }
 function mesh(geo,color,x,y,z,parent){
   const m=new THREE.Mesh(geo,mat(color)); m.position.set(x||0,y||0,z||0);
   m.castShadow=true; m.receiveShadow=true; if(parent)parent.add(m); return m;
@@ -915,14 +924,32 @@ const ENEMY_TYPES={
 /* ============ 单位与站位 ============ */
 const HERO_DEFS=[
   {name:"小橙子",build:buildBoy,atk:27,kind:"sword",img:"assets/xiaochengzi.webp",aspect:508/900,height:2.6},
-  {name:"Toufu",build:buildToufu,atk:21,kind:"basket",img:"assets/toufu.webp",aspect:548/900,height:2.35},
+  {name:"Toufu",build:buildToufu,atk:21,kind:"basket",img:"assets/toufu.webp",aspect:548/900,height:2.35,flipInBattle:true},
   {name:"Molly",build:buildMolly,atk:23,kind:"magic",img:"assets/molly.webp",aspect:550/900,height:2.25},
   {name:"Hammer",build:buildHammer,atk:25,kind:"pan",img:"assets/hammer.webp",aspect:496/900,height:2.3}
 ];
+/* 朝向:精灵正面图朝敌方(右侧)转约 35°,开场/特写正对镜头;平滑插值转动 */
+const FACE_TURN=0.62;
+const SPRITE_BRIGHT={r:1.24,g:1.21,b:1.16};
+function setFacing(u,mode){
+  if(!u)return;
+  u.facing=mode;
+  if(u.side==="hero"){
+    const toEnemy=(mode==="enemy"||mode==="target");
+    u.faceOffsetTarget=toEnemy?FACE_TURN:0;
+    /* Toufu 竹篓在原图右侧:战斗时水平翻转,竹篓落到身后左侧,脸朝右侧怪物 */
+    u.spriteFlipTarget=(toEnemy&&u.flipInBattle)?-1:1;
+  }else{
+    u.faceOffsetTarget=(mode==="hero"||mode==="target")?-FACE_TURN:0;
+  }
+}
+function resetSpriteColor(u){
+  if(u&&u.spriteMat&&u.spriteBaseColor)u.spriteMat.color.copy(u.spriteBaseColor);
+}
 /* 脚下椭圆投影 */
 function addBlobShadow(group,r){
   const blob=new THREE.Mesh(new THREE.CircleGeometry(r||0.62,24),
-    new THREE.MeshBasicMaterial({color:0x1e4620,transparent:true,opacity:0.28,depthWrite:false}));
+    new THREE.MeshBasicMaterial({color:0x1e4620,transparent:true,opacity:0.28,depthWrite:false,toneMapped:false}));
   blob.rotation.x=-Math.PI/2; blob.position.y=0.02; blob.scale.set(1,0.62,1);
   blob.castShadow=false; blob.receiveShadow=false; blob.renderOrder=1;
   group.add(blob); return blob;
@@ -932,16 +959,18 @@ const texLoader=new THREE.TextureLoader();
 function attachHeroSprite(u,def){
   texLoader.load(def.img,function(tex){
     try{
-      tex.encoding=THREE.sRGBEncoding;
+      if(THREE.sRGBEncoding!==undefined)tex.encoding=THREE.sRGBEncoding;
+      if(THREE.SRGBColorSpace!==undefined&&"colorSpace" in tex)tex.colorSpace=THREE.SRGBColorSpace;
       tex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
       const h=def.height,w=h*def.aspect;
       const geo=new THREE.PlaneGeometry(w,h); geo.translate(0,h/2,0);
-      const material=new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:0.02,side:THREE.DoubleSide,opacity:0});
+      const material=new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:0.02,side:THREE.DoubleSide,opacity:0,toneMapped:false});
+      material.color.setRGB(SPRITE_BRIGHT.r,SPRITE_BRIGHT.g,SPRITE_BRIGHT.b);
       const plane=new THREE.Mesh(geo,material);
       plane.castShadow=false; plane.receiveShadow=false; plane.renderOrder=3;
       const wrap=new THREE.Group(); wrap.add(plane);
       u.group.add(wrap);
-      u.spriteWrap=wrap; u.spriteMat=material; u.spriteReady=true;
+      u.spriteWrap=wrap; u.spriteMat=material; u.spritePlane=plane; u.spriteBaseColor=material.color.clone(); u.spriteReady=true;
       if(u.geoGroup)u.geoGroup.visible=false;
       animate(0.45,k=>{ material.opacity=k; });
     }catch(e){ /* 保留几何体 */ }
@@ -963,7 +992,8 @@ function createHeroes(){
     group.userData=geoGroup.userData;
     const u={name:d.name,side:"hero",kind:d.kind,atk:d.atk,group:group,hp:100,maxHp:100,alive:true,acting:false,
       homePos:new THREE.Vector3(HOME_POS[i][0],HOME_POS[i][1],HOME_POS[i][2]),
-      battlePos:new THREE.Vector3(HERO_POS[i][0],0,HERO_POS[i][2]),phase:Math.random()*6.28,baseRotY:0.25};
+      battlePos:new THREE.Vector3(HERO_POS[i][0],0,HERO_POS[i][2]),phase:Math.random()*6.28,baseRotY:0.25,
+      flipInBattle:!!d.flipInBattle,facing:"camera",faceOffset:0,faceOffsetTarget:0,faceYaw:0,spriteFlip:1,spriteFlipTarget:1};
     u.geoGroup=geoGroup; u.spriteReady=false; u.labelH=d.height+0.18;
     u.blob=addBlobShadow(group,0.66);
     group.position.copy(u.homePos); group.rotation.y=u.baseRotY;
@@ -989,7 +1019,8 @@ function spawnEnemies(wave){
     const u={name:def.name,side:"enemy",type:type,group:group,alive:true,acting:false,
       hp:Math.round(def.hp*hpScale),maxHp:Math.round(def.hp*hpScale),
       atk:Math.round(def.atk*atkScale),shield:(type==="boss"?6:0),
-      battlePos:new THREE.Vector3(ENEMY_POS[i][0],0,ENEMY_POS[i][2]),baseScale:group.scale.x,phase:Math.random()*6.28,baseRotY:-0.85};
+      battlePos:new THREE.Vector3(ENEMY_POS[i][0],0,ENEMY_POS[i][2]),baseScale:group.scale.x,phase:Math.random()*6.28,baseRotY:-0.85,
+      facing:"hero",faceOffset:-FACE_TURN,faceOffsetTarget:-FACE_TURN,faceYaw:-FACE_TURN};
     u.blob=addBlobShadow(group,type==="boss"?1.15:0.68);
     group.position.copy(u.battlePos); group.position.x+=7; group.rotation.y=u.baseRotY;
     makeLabel(u);
@@ -1038,8 +1069,9 @@ function burst(pos,color,n,speed,size){
 }
 function flashUnit(u,color){
   if(u.spriteReady&&u.spriteMat){
-    u.spriteMat.color.setHex(color===0xffffff?0xffffff:0xff5555);
-    setTimeout(()=>{ if(u.spriteMat)u.spriteMat.color.setHex(0xffffff); },200);
+    if(color===0xffffff)u.spriteMat.color.setRGB(1.62,1.56,1.46);
+    else u.spriteMat.color.setRGB(1.58,0.5,0.47);
+    setTimeout(()=>resetSpriteColor(u),200);
   }
   const mats=[];
   u.group.traverse(o=>{ if(o.isMesh&&o.material&&o.material.emissive){ mats.push([o.material,o.material.emissive.getHex(),o.material.emissiveIntensity]); o.material.emissive.setHex(color); o.material.emissiveIntensity=0.85; } });
@@ -1084,7 +1116,7 @@ function applyDamage(target,dmg,opts){
   return target.hp<=0;
 }
 async function heroAttack(hero,target,dmg,crit){
-  hero.acting=true;
+  hero.acting=true; setFacing(hero,"target");
   const home=hero.battlePos.clone();
   const face=Math.atan2(target.group.position.x-hero.group.position.x,target.group.position.z-hero.group.position.z);
   hero.group.rotation.y=face;
@@ -1115,14 +1147,14 @@ async function heroAttack(hero,target,dmg,crit){
     burst(target.group.position.clone().setY(1.2),hero.kind==="sword"?0xffe98a:0xffb35c,10,2,0.06);
     await moveTo(hero,home,0.36,0.25);
   }
-  hero.group.rotation.y=0.85;
+  hero.group.rotation.y=0.85; setFacing(hero,"enemy");
   const dead=applyDamage(target,dmg,{crit:crit,color:hero.kind==="magic"?0xff7ab8:0xffd75e});
   await hitReact(target);
   if(dead) await dieUnit(target);
   hero.acting=false;
 }
 async function enemyAttack(enemy,target,dmg){
-  enemy.acting=true;
+  enemy.acting=true; setFacing(enemy,"target");
   const home=enemy.battlePos.clone();
   enemy.group.rotation.y=Math.atan2(target.group.position.x-enemy.group.position.x,target.group.position.z-enemy.group.position.z);
   const dest=target.group.position.clone(); dest.x+=1.2; dest.z+=(enemy.group.position.z>target.group.position.z?0.45:-0.45);
@@ -1136,7 +1168,7 @@ async function enemyAttack(enemy,target,dmg){
   if(teamShield()<shieldBefore) floater(target,"护盾 -1 格","hurt");
   if(dead){ await dieUnit(target); banner(target.name+" 倒下了!"); }
   await moveTo(enemy,home,0.38,0.25);
-  enemy.group.rotation.y=enemy.baseRotY;
+  enemy.group.rotation.y=enemy.baseRotY; setFacing(enemy,"hero");
   enemy.acting=false;
 }
 
@@ -1149,7 +1181,86 @@ function highlightWord(sentence,word){
 }
 function hideAnswerUI(){ const el=$("battleBottom"); if(el)el.classList.add("answer-hidden"); }
 function showAnswerUI(){ const el=$("battleBottom"); if(el)el.classList.remove("answer-hidden"); }
-function speakText(text,lang,rate,pitch){
+/* 自然人类音色:枚举设备音色按自然度打分,优先 Natural/Neural/Premium/增强版 */
+let availableVoices=[];
+function refreshVoices(){
+  try{ const s=window.speechSynthesis; if(s&&typeof s.getVoices==="function")availableVoices=s.getVoices()||[]; }catch(e){}
+  return availableVoices;
+}
+function voiceScore(v,lang){
+  if(!v)return -1000;
+  const target=String(lang||"en-US").toLowerCase();
+  const vl=String(v.lang||"").toLowerCase().replace(/_/g,"-");
+  const name=String(v.name||"").toLowerCase();
+  let score=0;
+  if(target.indexOf("ja")===0){
+    if(vl.indexOf("ja")!==0)return -1000;
+    score+=60;
+    if(name.indexOf("kyoko")>=0)score+=60;
+    if(name.indexOf("otoya")>=0)score+=55;
+    if(name.indexOf("google")>=0)score+=55;
+    if(name.indexOf("haruka")>=0)score+=35;
+    if(name.indexOf("ichiro")>=0)score+=30;
+  }else{
+    if(vl.indexOf("en")!==0)return -1000;
+    if(vl==="en-us")score+=60;
+    else if(vl==="en-gb")score+=45;
+    else if(vl==="en-au")score+=42;
+    else if(vl==="en-ca"||vl==="en-nz"||vl==="en-ie")score+=38;
+    else score+=30;
+    if(name.indexOf("samantha")>=0)score+=52;
+    if(name.indexOf("karen")>=0)score+=46;
+    if(name.indexOf("serena")>=0)score+=46;
+    if(name.indexOf("aria")>=0)score+=50;
+    if(name.indexOf("jenny")>=0)score+=50;
+    if(name.indexOf("zira")>=0)score+=20;
+    if(name.indexOf("david")>=0)score+=12;
+  }
+  if(name.indexOf("natural")>=0)score+=85;
+  if(name.indexOf("neural")>=0)score+=85;
+  if(name.indexOf("premium")>=0)score+=72;
+  if(name.indexOf("enhanced")>=0)score+=62;
+  if(name.indexOf("google us english")>=0)score+=58;
+  else if(name.indexOf("google")>=0&&target.indexOf("ja")!==0)score+=36;
+  if(name.indexOf("microsoft")>=0)score+=10;
+  if(name.indexOf("compact")>=0)score-=95;
+  if(name.indexOf("eloquence")>=0)score-=95;
+  if(name.indexOf("espeak")>=0)score-=95;
+  if(name.indexOf("festival")>=0)score-=75;
+  if(name.indexOf("robot")>=0)score-=65;
+  if(v.default)score+=4;
+  return score;
+}
+function sortedVoices(lang){
+  refreshVoices();
+  return availableVoices.filter(v=>voiceScore(v,lang)>-500)
+    .sort((a,b)=>voiceScore(b,lang)-voiceScore(a,lang));
+}
+function pickVoice(lang,voiceName){
+  const list=sortedVoices(lang);
+  const wanted=(voiceName!==undefined&&voiceName!==null)?voiceName:settings.voice;
+  if(wanted&&wanted!=="auto"&&String(lang||"").toLowerCase().indexOf("ja")!==0){
+    const hit=list.find(v=>v.name===wanted);
+    if(hit)return hit;
+  }
+  return list[0]||null;
+}
+function refreshVoiceOptions(){
+  const sel=$("setVoice"); if(!sel)return;
+  const cur=sel.value||settings.voice||"auto";
+  const list=sortedVoices("en-US");
+  const values=["auto"].concat(list.map(v=>v.name));
+  sel.innerHTML='<option value="auto">自动（最自然）</option>'+list.map(v=>
+    '<option value="'+escHtml(v.name)+'">'+escHtml(v.name)+'（'+escHtml(v.lang||"")+'）</option>').join("");
+  sel.value=values.indexOf(cur)>=0?cur:"auto";
+}
+let speechUnlocked=false;
+function unlockSpeech(){
+  if(speechUnlocked)return; speechUnlocked=true;
+  refreshVoices();
+  try{ const s=window.speechSynthesis; if(s&&typeof s.resume==="function")s.resume(); }catch(e){}
+}
+function speakText(text,lang,rate,pitch,voiceName){
   try{
     const synth=window.speechSynthesis;
     if(!synth||typeof synth.speak!=="function")return false;
@@ -1157,7 +1268,10 @@ function speakText(text,lang,rate,pitch){
     let u;
     if(typeof SpeechSynthesisUtterance!=="undefined")u=new SpeechSynthesisUtterance(text);
     else u={text:text};
-    u.lang=lang; u.rate=rate; if(pitch)u.pitch=pitch;
+    const voice=pickVoice(lang,voiceName);
+    if(voice){ try{ u.voice=voice; }catch(e){} u.lang=voice.lang||lang; }
+    else u.lang=lang;
+    u.rate=rate||0.95; u.pitch=(pitch===undefined||pitch===null)?1:pitch;
     synth.speak(u);
     return true;
   }catch(e){ return false; }
@@ -1167,6 +1281,8 @@ function restoreCutsceneUnit(u){
   u.acting=false;
   if(u.alive&&u.battlePos)u.group.position.copy(u.battlePos);
   u.group.rotation.set(0,u.side==="hero"?0.85:(u.baseRotY||0),0);
+  setFacing(u,u.side==="hero"?"enemy":"hero");
+  resetSpriteColor(u);
   const bs=u.baseScale||1; u.group.scale.set(bs,bs,bs);
   const ud=u.group.userData||{};
   if(ud.armR){ ud.armR.rotation.x=0; ud.armR.rotation.z=0.35; }
@@ -1257,6 +1373,8 @@ async function playCutscene(ok,opt){
   const state={active:true,kind:ok?"correct":"wrong",hero:hero,victim:victim,enemy:enemy,featured:hero||victim,
     token:token,skipped:false,cleaned:false,effects:[],startedAt:performance.now(),word:word};
   G.cutscene=state; G.cutsceneActive=true;
+  setFacing(state.featured,"camera");
+  if(enemy)setFacing(enemy,"target");
   hideAnswerUI();
   document.body.classList.add("cutscene-active");
   const fx=$("cutsceneFx"); if(fx)fx.className="show "+(ok?"correct":"wrong");
@@ -1266,12 +1384,12 @@ async function playCutscene(ok,opt){
     $("cutsceneSubMain").innerHTML=highlightWord(word[3],word[0]);
     $("cutsceneSubCn").textContent=word[2]+" · "+word[4];
     if(sub)sub.className="show";
-    speakText(word[3],isJa?"ja-JP":"en-US",0.95);
+    speakText(word[3],isJa?"ja-JP":"en-US",0.95,1);
   }else{
     $("cutsceneSubMain").innerHTML=(opt?"答错了！":"时间到！")+"<b>"+escHtml(word[0])+"</b> = "+escHtml(word[2]);
     $("cutsceneSubCn").innerHTML=highlightWord(word[3],word[0])+"<br>"+escHtml(word[4]);
     if(sub)sub.className="show wrong";
-    speakText(word[0],isJa?"ja-JP":"en-US",0.8,0.7);
+    speakText(word[0],isJa?"ja-JP":"en-US",0.88,1);
   }
   camCutscene.pos.set(0,2.15,7.0);
   camCutscene.look.set(0,1.3,1.2);
@@ -1404,7 +1522,9 @@ function showScreen(name){
 }
 async function heroesTo(positions,rotY){
   await Promise.all(G.heroes.map((h,i)=>{
-    h.group.visible=true; h.group.rotation.x=0; h.group.traverse(o=>{ if(o.isMesh&&o.material.transparent&&o.material.opacity<1)o.material.opacity=1; });
+    h.group.visible=true; h.group.rotation.x=0; resetSpriteColor(h);
+    setFacing(h,positions==="home"?"camera":"enemy");
+    h.group.traverse(o=>{ if(o.isMesh&&o.material.transparent&&o.material.opacity<1)o.material.opacity=1; });
     const target=positions==="home"?h.homePos:h.battlePos;
     h.group.rotation.y=rotY;
     return moveTo(h,target,0.8,0.3);
@@ -1427,10 +1547,18 @@ function openSettings(){
   openModal('<h2>设置</h2>'+
     '<div class="set-row"><span>每局新词数</span><select id="setNew">'+[5,8,10,15].map(n=>'<option value="'+n+'"'+(settings.newWords===n?" selected":"")+'>'+n+' 个</option>').join("")+'</select></div>'+
     '<div class="set-row"><span>通关波数</span><select id="setWaves">'+[3,5,8].map(n=>'<option value="'+n+'"'+(settings.waves===n?" selected":"")+'>'+n+' 关</option>').join("")+'</select></div>'+
+    '<div class="set-row"><span>朗读音色</span><span class="voice-controls"><select id="setVoice"></select><button class="btn small" id="voicePreviewBtn" type="button">试听</button></span></div>'+
+    '<p style="color:#5a6785;line-height:1.55;margin:4px 0 0;font-size:14px">自动会优先选设备上最自然的英文音色(Natural / Neural / Samantha 等);iPhone 音色较少,会选其中最好的一个。</p>'+
     '<p style="color:#5a6785;line-height:1.6">玩法:答对单词,我方四人依次出招;答错或超时,敌方四只依次扑击,队伍护盾扣格。关卡越往后敌人越强、答题时间越短。打完设定关数通关,可继续无尽挑战。</p>'+
     '<div style="text-align:center;margin-top:14px"><button class="btn" id="setOk">好的</button></div>');
+  refreshVoices(); refreshVoiceOptions();
+  $("voicePreviewBtn").addEventListener("click",()=>{
+    unlockSpeech();
+    speakText("Hello! Let's learn English together. Great job!","en-US",0.95,1,$("setVoice").value);
+  });
   $("setOk").addEventListener("click",()=>{
     settings.newWords=parseInt($("setNew").value,10); settings.waves=parseInt($("setWaves").value,10);
+    settings.voice=$("setVoice").value||"auto";
     saveAll(); refreshHome(); closeModal();
   });
 }
@@ -1490,7 +1618,7 @@ async function startBattle(){
   G.wave=1; G.endless=false; G.combo=0; G.score=0; G.coinsEarned=0; G.victory=false;
   G.stats={total:0,correct:0,timeouts:0,maxCombo:0,times:[],wrong:[]};
   G.queue=shuffle(G.learnList.slice()); G.qIndex=0;
-  G.heroes.forEach(h=>{ h.hp=h.maxHp; h.alive=true; h.group.visible=true; h.group.rotation.set(0,0.85,0); });
+  G.heroes.forEach(h=>{ h.hp=h.maxHp; h.alive=true; h.group.visible=true; h.group.rotation.set(0,0.85,0); setFacing(h,"enemy"); resetSpriteColor(h); });
   G.startTime=performance.now();
   showScreen("battle");
   updateShieldUI(); updateCombo();
@@ -1702,7 +1830,7 @@ async function goHome(){
   G.timerOn=false; G.busy=false; G.paused=false;
   G.enemies.forEach(e=>{ scene.remove(e.group); if(e.label)e.label.remove(); });
   G.enemies=[];
-  G.heroes.forEach(h=>{ h.hp=h.maxHp; h.alive=true; h.group.visible=true; h.group.rotation.set(0,0.25,0);
+  G.heroes.forEach(h=>{ h.hp=h.maxHp; h.alive=true; h.group.visible=true; h.group.rotation.set(0,0.25,0); setFacing(h,"camera"); resetSpriteColor(h);
     h.group.traverse(o=>{ if(o.isMesh&&o.material.transparent&&o.material.opacity<1)o.material.opacity=1; }); });
   showScreen("home");
   await heroesTo("home",0.25);
@@ -1765,11 +1893,30 @@ function loop(){
     }
     camera.lookAt(camTarget.look);
   }
-  // 精灵始终面向镜头（只转 yaw，保持直立）；投影贴地不随跳跃升高
+  // 朝向平滑转动(约 200-300ms):战斗朝右侧怪物,开场/特写正对镜头
+  const fdt=isPaused()?0:dt;
+  G.heroes.concat(G.enemies).forEach(u=>{
+    if(u.faceOffset===undefined){ u.faceOffset=0; u.faceOffsetTarget=0; }
+    u.faceOffset+=(u.faceOffsetTarget-u.faceOffset)*Math.min(1,fdt*9);
+    if(Math.abs(u.faceOffsetTarget-u.faceOffset)<0.004)u.faceOffset=u.faceOffsetTarget;
+    u.faceYaw=u.faceOffset;
+    if(u.side==="hero"){
+      if(u.spriteFlip===undefined){ u.spriteFlip=1; u.spriteFlipTarget=1; }
+      u.spriteFlip+=(u.spriteFlipTarget-u.spriteFlip)*Math.min(1,fdt*7);
+      if(Math.abs(u.spriteFlipTarget-u.spriteFlip)<0.03)u.spriteFlip=u.spriteFlipTarget;
+    }
+  });
+  // 精灵 billboard:以正对镜头为基准按 facing 偏转 yaw(只转 yaw,保持直立);投影贴地
   G.heroes.forEach(u=>{
     if(u.spriteWrap){
       const dx=camera.position.x-u.group.position.x, dz=camera.position.z-u.group.position.z;
-      u.spriteWrap.rotation.y=Math.atan2(dx,dz)-u.group.rotation.y;
+      u.spriteWrap.rotation.y=Math.atan2(dx,dz)-u.group.rotation.y+(u.faceOffset||0);
+      if(u.spritePlane){
+        const comp=Math.min(1.3,1/Math.max(0.72,Math.cos(u.faceOffset||0)));
+        let flip=u.spriteFlip===undefined?1:u.spriteFlip;
+        if(Math.abs(flip)<0.08)flip=(flip<0?-0.08:0.08);
+        u.spritePlane.scale.x=flip*comp;
+      }
     }
     if(u.blob){
       const baseY=G.screen==="home"?u.homePos.y:0;
@@ -1803,9 +1950,11 @@ $("againBtn").addEventListener("click",()=>startLearn(G.mode));
 $("homeBtn").addEventListener("click",goHome);
 $("detailsBtn").addEventListener("click",()=>$("resultDetails").classList.toggle("hidden"));
 $("wordCard").addEventListener("click",()=>{
-  if(!G.current||!window.speechSynthesis)return;
-  try{ const u=new SpeechSynthesisUtterance(G.current[0]); u.lang=/[぀-ヿ]/.test(G.current[0])?"ja-JP":"en-US"; u.rate=0.85; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){}
+  if(!G.current)return;
+  unlockSpeech();
+  speakText(G.current[0],/[぀-ヿ]/.test(G.current[0])?"ja-JP":"en-US",0.9,1);
 });
+document.addEventListener("pointerdown",unlockSpeech);
 document.addEventListener("click",e=>{
   if(!G.cutscene||isPaused())return;
   if(e.target&&e.target.closest&&e.target.closest("button,.modal,#portraitGate"))return;
@@ -1813,6 +1962,7 @@ document.addEventListener("click",e=>{
   skipCutscene();
 });
 document.addEventListener("keydown",e=>{
+  unlockSpeech();
   if(G.cutscene&&(e.key===" "||e.key==="Enter")){ if(!isPaused())skipCutscene(); return; }
   if(G.screen==="battle"&&["1","2","3","4"].includes(e.key)){
     const idx=parseInt(e.key,10)-1;
@@ -1824,12 +1974,25 @@ window.closeModal=closeModal;
 
 /* ============ 启动 ============ */
 if(!selectedBook||!BOOKS.find(b=>b.id===selectedBook))selectedBook=BOOKS[0].id;
+refreshVoices();
+try{
+  const synth0=window.speechSynthesis;
+  if(synth0){
+    const onVoices=()=>{ refreshVoices(); refreshVoiceOptions(); };
+    if(typeof synth0.addEventListener==="function")synth0.addEventListener("voiceschanged",onVoices);
+    else synth0.onvoiceschanged=onVoices;
+  }
+}catch(e){}
 createHeroes();
 resize();
 showScreen("home");
 updateShieldUI();
 loop();
-window.__game={G:G,BOOKS:BOOKS,startLearn:startLearn,startBattle:startBattle,answer:answer,nextQuestion:nextQuestion,teamShield:teamShield,goHome:goHome,playCutscene:playCutscene,skipCutscene:skipCutscene,hideAnswerUI:hideAnswerUI,showAnswerUI:showAnswerUI};
+window.__game={G:G,BOOKS:BOOKS,settings:settings,FACE_TURN:FACE_TURN,SPRITE_BRIGHT:SPRITE_BRIGHT,
+  startLearn:startLearn,startBattle:startBattle,answer:answer,nextQuestion:nextQuestion,teamShield:teamShield,goHome:goHome,
+  playCutscene:playCutscene,skipCutscene:skipCutscene,hideAnswerUI:hideAnswerUI,showAnswerUI:showAnswerUI,
+  setFacing:setFacing,speakText:speakText,pickVoice:pickVoice,voiceScore:voiceScore,sortedVoices:sortedVoices,
+  refreshVoices:refreshVoices,openSettings:openSettings};
 </script>
 </body>
 </html>
