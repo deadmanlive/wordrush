@@ -96,6 +96,29 @@ button{font-family:inherit;cursor:pointer}
 .feedback{min-height:30px;background:rgba(255,251,238,.95);border:2.5px solid #24304d;border-radius:13px;padding:5px 16px;font-size:16px;font-weight:700;text-align:center}
 .feedback:empty{visibility:hidden}
 .feedback b{color:#e07b1f}
+.battle-bottom{transition:opacity .16s ease,transform .16s ease,visibility 0s linear 0s}
+.battle-bottom.answer-hidden{opacity:0;transform:translateY(118%);visibility:hidden;pointer-events:none!important;transition:opacity .16s ease,transform .16s ease,visibility 0s linear .16s}
+#labels{transition:opacity .18s ease}
+body.cutscene-active .unit-label{opacity:0}
+body.cutscene-active .shield-box,body.cutscene-active .wave-pill,body.cutscene-active .combo-burst{opacity:0;transition:opacity .18s ease}
+.shield-box,.wave-pill,.combo-burst{transition:opacity .18s ease}
+/* ===== 答题后过场特写 ===== */
+#cutsceneFx{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;transition:opacity .22s ease;overflow:hidden}
+#cutsceneFx.show{opacity:1}
+#cutsceneFx .vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 42%,rgba(25,18,55,.42) 78%,rgba(10,8,35,.68) 100%)}
+#cutsceneFx.wrong .vignette{background:radial-gradient(ellipse at center,transparent 36%,rgba(105,8,18,.45) 76%,rgba(55,0,8,.78) 100%)}
+#cutsceneFx .speedlines{position:absolute;inset:-22%;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.34) 0deg 1.2deg,transparent 1.2deg 7deg);-webkit-mask-image:radial-gradient(circle,transparent 34%,#000 72%);mask-image:radial-gradient(circle,transparent 34%,#000 72%);animation:speedSpin 2.8s linear infinite}
+#cutsceneFx.correct .speedlines{opacity:.75}
+#cutsceneFx.wrong .speedlines{opacity:.28;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,90,90,.4) 0deg 1.4deg,transparent 1.4deg 8deg)}
+@keyframes speedSpin{to{transform:rotate(18deg) scale(1.06)}}
+#cutsceneFx .flash{position:absolute;inset:0;background:radial-gradient(circle at center,rgba(255,255,255,.95),rgba(255,215,94,.35) 42%,transparent 72%);opacity:0}
+#cutsceneSubtitle{position:fixed;left:50%;bottom:4.5vh;transform:translate(-50%,24px);z-index:14;width:min(920px,88vw);pointer-events:none;opacity:0;transition:opacity .25s ease,transform .25s ease;text-align:center;background:linear-gradient(180deg,rgba(24,30,54,.72),rgba(24,30,54,.88));border:2px solid rgba(255,255,255,.55);border-radius:20px;padding:14px 30px 11px;box-shadow:0 14px 38px rgba(0,0,0,.35);color:#fff}
+#cutsceneSubtitle.show{opacity:1;transform:translate(-50%,0)}
+#cutsceneSubtitle .sub-main{font-size:clamp(22px,3.4vw,38px);line-height:1.25;font-weight:900;text-shadow:0 2px 8px rgba(0,0,0,.45)}
+#cutsceneSubtitle .sub-main b{color:#ffd75e}
+#cutsceneSubtitle.wrong .sub-main b{color:#ff9a9a}
+#cutsceneSubtitle .sub-cn{margin-top:5px;font-size:clamp(16px,2.1vw,24px);font-weight:800;color:#e8f2ff}
+#cutsceneSubtitle .skip-hint{margin-top:6px;font-size:12px;font-weight:700;color:rgba(255,255,255,.68);letter-spacing:2px}
 /* ===== 结算 ===== */
 #resultUI{display:flex;align-items:center;justify-content:center;background:rgba(20,35,60,.38)}
 .result-panel{width:min(860px,92vw);max-height:94vh;overflow:auto;background:#fff8e8;border:3.5px solid #24304d;border-radius:28px;padding:18px 34px 24px;box-shadow:0 18px 50px rgba(0,0,0,.4);position:relative;margin-top:34px}
@@ -147,6 +170,8 @@ button{font-family:inherit;cursor:pointer}
 <div id="gl"></div>
 <div id="labels"></div>
 <div id="banner"></div>
+<div id="cutsceneFx"><div class="vignette"></div><div class="speedlines"></div><div class="flash" id="cutsceneFlash"></div></div>
+<div id="cutsceneSubtitle"><div class="sub-main" id="cutsceneSubMain"></div><div class="sub-cn" id="cutsceneSubCn"></div><div class="skip-hint">点击屏幕跳过</div></div>
 
 <!-- 开场界面 -->
 <div id="homeUI" class="screen">
@@ -196,7 +221,7 @@ button{font-family:inherit;cursor:pointer}
       <button class="icon-btn" id="quitBtn" title="回标题">🏠</button>
     </div>
   </div>
-  <div class="battle-bottom">
+  <div class="battle-bottom" id="battleBottom">
     <div class="word-card" id="wordCard">
       <div class="w" id="qWord"></div>
       <div class="p" id="qPhon"></div>
@@ -584,7 +609,9 @@ const G = {
   queue:[], qIndex:0, current:null, options:[], answerDeadline:0, timeLimit:12, questionStart:0, timerOn:false,
   learnList:[], learnIndex:0, startTime:0,
   stats:{total:0,correct:0,timeouts:0,maxCombo:0,times:[],wrong:[]},
-  heroes:[], enemies:[], victory:false
+  heroes:[], enemies:[], victory:false,
+  cutscene:null, cutsceneActive:false, cutsceneHeroIndex:0, cutsceneVictimIndex:0,
+  camShake:0, battleEpoch:0
 };
 function isPaused(){ return G.paused || G.portrait; }
 
@@ -600,6 +627,7 @@ scene.fog = new THREE.Fog(0xa8dcf5, 26, 60);
 const camera = new THREE.PerspectiveCamera(44, 16/9, 0.1, 120);
 const camHome = {pos:new THREE.Vector3(0.4,4.6,14.5), look:new THREE.Vector3(1.2,1.7,0)};
 const camBattle = {pos:new THREE.Vector3(0,8.2,14.8), look:new THREE.Vector3(0,0.9,-0.6)};
+const camCutscene = {pos:new THREE.Vector3(0,2.15,7.0), look:new THREE.Vector3(0,1.3,1.2)};
 let camTarget = camHome;
 camera.position.copy(camHome.pos); camera.lookAt(camHome.look);
 scene.add(new THREE.HemisphereLight(0xcfeaff,0x7fbf6a,0.95));
@@ -943,14 +971,14 @@ function floater(unit,text,cls){
 
 /* ============ 动画系统 ============ */
 const tweens=[];
-function animate(dur,fn){ return new Promise(res=>{ tweens.push({t:0,dur:dur,fn:fn,res:res}); }); }
+function animate(dur,fn,token){ return new Promise(res=>{ tweens.push({t:0,dur:dur,fn:fn,res:res,token:token||null}); }); }
 const easeOut=k=>1-Math.pow(1-k,3);
 const easeInOut=k=>k<0.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
-function wait(sec){ return animate(sec,()=>{}); }
-async function moveTo(unit,target,dur,arc){
+function wait(sec,token){ return animate(sec,()=>{},token); }
+async function moveTo(unit,target,dur,arc,token){
   const from=unit.group.position.clone(), to=target.clone();
-  await animate(dur,k=>{ const e=easeInOut(k); unit.group.position.lerpVectors(from,to,e); if(arc)unit.group.position.y+=Math.sin(k*Math.PI)*arc; });
-  unit.group.position.copy(to);
+  await animate(dur,k=>{ const e=easeInOut(k); unit.group.position.lerpVectors(from,to,e); if(arc)unit.group.position.y+=Math.sin(k*Math.PI)*arc; },token);
+  if(!(token&&token.cancelled))unit.group.position.copy(to);
 }
 const particles=[];
 function burst(pos,color,n,speed,size){
@@ -1051,8 +1079,238 @@ async function enemyAttack(enemy,target,dmg){
   enemy.acting=false;
 }
 
+/* ============ 答题后过场特写 ============ */
+function escHtml(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function highlightWord(sentence,word){
+  const safe=escHtml(sentence);
+  const pat=escHtml(word).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  return safe.replace(new RegExp("("+pat+")","i"),"<b>$1</b>");
+}
+function hideAnswerUI(){ const el=$("battleBottom"); if(el)el.classList.add("answer-hidden"); }
+function showAnswerUI(){ const el=$("battleBottom"); if(el)el.classList.remove("answer-hidden"); }
+function speakText(text,lang,rate,pitch){
+  try{
+    const synth=window.speechSynthesis;
+    if(!synth||typeof synth.speak!=="function")return false;
+    if(typeof synth.cancel==="function")synth.cancel();
+    let u;
+    if(typeof SpeechSynthesisUtterance!=="undefined")u=new SpeechSynthesisUtterance(text);
+    else u={text:text};
+    u.lang=lang; u.rate=rate; if(pitch)u.pitch=pitch;
+    synth.speak(u);
+    return true;
+  }catch(e){ return false; }
+}
+function restoreCutsceneUnit(u){
+  if(!u)return;
+  u.acting=false;
+  if(u.alive&&u.battlePos)u.group.position.copy(u.battlePos);
+  u.group.rotation.set(0,u.side==="hero"?0.85:(u.baseRotY||0),0);
+  const bs=u.baseScale||1; u.group.scale.set(bs,bs,bs);
+  const ud=u.group.userData||{};
+  if(ud.armR){ ud.armR.rotation.x=0; ud.armR.rotation.z=0.35; }
+  if(ud.armL){ ud.armL.rotation.x=0; ud.armL.rotation.z=-0.35; }
+}
+function cleanupCutscene(state){
+  if(!state||state.cleaned)return;
+  state.cleaned=true;
+  if(state.watchdog)clearTimeout(state.watchdog);
+  (state.effects||[]).forEach(o=>{ try{scene.remove(o);}catch(e){} });
+  state.effects=[];
+  [state.hero,state.victim,state.enemy].forEach((u,i,arr)=>{ if(u&&arr.indexOf(u)===i)restoreCutsceneUnit(u); });
+  document.body.classList.remove("cutscene-active");
+  const fx=$("cutsceneFx"); if(fx)fx.className="";
+  const flash=$("cutsceneFlash"); if(flash)flash.style.opacity="0";
+  const sub=$("cutsceneSubtitle"); if(sub)sub.classList.remove("show");
+  G.camShake=0;
+  if(G.cutscene===state){ G.cutscene=null; G.cutsceneActive=false; }
+  camTarget=G.screen==="battle"?camBattle:camHome;
+}
+function skipCutscene(){
+  const state=G.cutscene;
+  if(!state||state.skipped)return false;
+  state.skipped=true;
+  state.token.cancelled=true;
+  try{ if(window.speechSynthesis&&window.speechSynthesis.cancel)window.speechSynthesis.cancel(); }catch(e){}
+  const sub=$("cutsceneSubtitle"); if(sub)sub.classList.remove("show");
+  return true;
+}
+async function flourishHero(hero,state){
+  const token=state.token;
+  const colors={sword:[0xffd75e,0x7ee2ff,0xffffff],basket:[0xffb35c,0x8be26a,0xfff3d6],magic:[0xff7ab8,0xb18cff,0x7ee2ff],pan:[0xff8a2a,0xffd75e,0xffffff]}[hero.kind]||[0xffd75e,0xffffff];
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,0.055,10,44),mat(colors[0],{transparent:true,opacity:0.9,emissive:colors[0],emissiveIntensity:0.9}));
+  ring.position.copy(hero.group.position); ring.position.y=0.14; ring.rotation.x=Math.PI/2; ring.castShadow=false;
+  scene.add(ring); state.effects.push(ring);
+  const halo=new THREE.Mesh(new THREE.TorusGeometry(0.52,0.045,10,36),mat(colors[1],{transparent:true,opacity:0.95,emissive:colors[1],emissiveIntensity:1}));
+  halo.position.copy(hero.group.position); halo.position.y=2.72; halo.rotation.x=Math.PI/2.25; halo.castShadow=false;
+  scene.add(halo); state.effects.push(halo);
+  const flash=$("cutsceneFlash");
+  let burstStep=0;
+  const thresholds=[0.04,0.28,0.52,0.76];
+  await animate(1.45,k=>{
+    const pulse=Math.sin(k*Math.PI);
+    hero.group.position.y=pulse*0.55;
+    hero.group.rotation.y=0.25+easeInOut(k)*Math.PI*2;
+    const s=1+pulse*0.16; hero.group.scale.set(s,s,s);
+    const ud=hero.group.userData||{};
+    if(ud.armR&&ud.armL){
+      if(hero.kind==="magic"||hero.kind==="basket"){
+        ud.armR.rotation.x=-2.55*pulse; ud.armL.rotation.x=-2.55*pulse;
+        ud.armR.rotation.z=0.35+0.75*pulse; ud.armL.rotation.z=-0.35-0.75*pulse;
+      }else{
+        ud.armR.rotation.x=-2.65*Math.abs(Math.sin(k*Math.PI*2));
+        ud.armL.rotation.x=-0.8*pulse;
+        ud.armR.rotation.z=0.35+0.45*Math.sin(k*Math.PI*2);
+      }
+    }
+    ring.scale.setScalar(1+k*1.9);
+    ring.material.opacity=0.9*(1-k);
+    halo.rotation.z=k*Math.PI*2;
+    halo.position.y=2.72+pulse*0.22;
+    halo.material.opacity=0.95*(1-Math.max(0,k-0.72)/0.28);
+    if(flash)flash.style.opacity=String(Math.max(0,0.72-Math.abs(k-0.46)*2.4));
+    while(burstStep<thresholds.length&&k>=thresholds[burstStep]){
+      const p=hero.group.position.clone(); p.y=1.45;
+      burst(p,colors[burstStep%colors.length],26,3.4,0.085);
+      burst(p,0xffffff,10,2.2,0.055);
+      burstStep++;
+    }
+  },token);
+  if(flash)flash.style.opacity="0";
+}
+async function playCutscene(ok,opt){
+  if(G.cutscene)return;
+  const word=G.current;
+  const aliveHeroes=G.heroes.filter(h=>h.alive);
+  const aliveEnemies=G.enemies.filter(e=>e.alive);
+  if(!word||!aliveHeroes.length||!aliveEnemies.length)return;
+  const hero=ok?aliveHeroes[G.cutsceneHeroIndex++%aliveHeroes.length]:null;
+  const victim=ok?null:aliveHeroes[G.cutsceneVictimIndex++%aliveHeroes.length];
+  const enemy=ok?null:(aliveEnemies.find(e=>e.type!=="boss")||aliveEnemies[0]);
+  const token={cancelled:false};
+  const state={active:true,kind:ok?"correct":"wrong",hero:hero,victim:victim,enemy:enemy,featured:hero||victim,
+    token:token,skipped:false,cleaned:false,effects:[],startedAt:performance.now(),word:word};
+  G.cutscene=state; G.cutsceneActive=true;
+  hideAnswerUI();
+  document.body.classList.add("cutscene-active");
+  const fx=$("cutsceneFx"); if(fx)fx.className="show "+(ok?"correct":"wrong");
+  const sub=$("cutsceneSubtitle");
+  const isJa=/[぀-ヿ]/.test(word[0])||/[぀-ヿ]/.test(word[3]);
+  if(ok){
+    $("cutsceneSubMain").innerHTML=highlightWord(word[3],word[0]);
+    $("cutsceneSubCn").textContent=word[2]+" · "+word[4];
+    if(sub)sub.className="show";
+    speakText(word[3],isJa?"ja-JP":"en-US",0.95);
+  }else{
+    $("cutsceneSubMain").innerHTML=(opt?"答错了！":"时间到！")+"<b>"+escHtml(word[0])+"</b> = "+escHtml(word[2]);
+    $("cutsceneSubCn").innerHTML=highlightWord(word[3],word[0])+"<br>"+escHtml(word[4]);
+    if(sub)sub.className="show wrong";
+    speakText(word[0],isJa?"ja-JP":"en-US",0.8,0.7);
+  }
+  camCutscene.pos.set(0,2.15,7.0);
+  camCutscene.look.set(0,1.3,1.2);
+  camTarget=camCutscene;
+  // 兜底：动画回调若丢失，4.2 秒强制收尾；暂停/竖屏时顺延
+  const watchdogCheck=()=>{
+    if(G.cutscene!==state||state.cleaned)return;
+    if(isPaused()){ state.watchdog=setTimeout(watchdogCheck,400); return; }
+    skipCutscene();
+  };
+  state.watchdog=setTimeout(watchdogCheck,4200);
+  const stage=new THREE.Vector3(0,0,1.2);
+  try{
+    if(ok){
+      hero.acting=true;
+      const rot0=hero.group.rotation.y;
+      await Promise.all([
+        moveTo(hero,stage,0.55,0.55,token),
+        animate(0.55,k=>{ hero.group.rotation.y=rot0+(0.25-rot0)*easeOut(k); },token)
+      ]);
+      if(token.cancelled)return;
+      await flourishHero(hero,state);
+      if(token.cancelled)return;
+      await wait(0.22,token);
+      if(token.cancelled)return;
+      if(sub)sub.classList.remove("show");
+      camTarget=camBattle;
+      const rot1=hero.group.rotation.y;
+      await Promise.all([
+        moveTo(hero,hero.battlePos,0.5,0.3,token),
+        animate(0.5,k=>{ hero.group.rotation.y=rot1+(0.85-rot1)*easeOut(k); },token)
+      ]);
+    }else{
+      victim.acting=true; enemy.acting=true;
+      const rotV=victim.group.rotation.y, rotE=enemy.group.rotation.y;
+      await Promise.all([
+        moveTo(victim,stage,0.5,0.35,token),
+        moveTo(enemy,new THREE.Vector3(4.6,0,0.7),0.5,0.2,token),
+        animate(0.5,k=>{ victim.group.rotation.y=rotV+(0.45-rotV)*easeOut(k); enemy.group.rotation.y=rotE+(-1.45-rotE)*easeOut(k); },token)
+      ]);
+      if(token.cancelled)return;
+      await moveTo(enemy,new THREE.Vector3(1.35,0,1.05),0.28,0.15,token);
+      if(token.cancelled)return;
+      // 斩击刀光（纯演出，不扣血；扣血仍在随后敌方回合结算一次）
+      const slash=new THREE.Mesh(new THREE.TorusGeometry(0.98,0.075,10,36,Math.PI*1.18),
+        mat(0xff3b30,{transparent:true,opacity:1,emissive:0xff2222,emissiveIntensity:1.1}));
+      slash.position.set(-0.05,1.3,1.78); slash.rotation.set(0.15,0.2,-0.75); slash.castShadow=false;
+      scene.add(slash); state.effects.push(slash);
+      const stars=new THREE.Group(); stars.position.set(0,2.28,1.2); scene.add(stars); state.effects.push(stars);
+      for(let i=0;i<6;i++){
+        const a=i/6*Math.PI*2;
+        const st=new THREE.Mesh(SPH(0.09,10,8),mat(0xffd75e,{transparent:true,opacity:1,emissive:0xf5a623,emissiveIntensity:0.9}));
+        st.position.set(Math.cos(a)*0.48,Math.sin(a)*0.16,Math.sin(a)*0.3); st.castShadow=false; stars.add(st);
+      }
+      flashUnit(victim,0xff2222);
+      floater(victim,"挨打!","hurt");
+      burst(victim.group.position.clone().setY(1.35),0xff6b5e,24,3.1,0.08);
+      G.camShake=0.85;
+      await animate(0.8,k=>{
+        const s=Math.sin(k*Math.PI);
+        slash.scale.setScalar(0.65+k*0.85);
+        slash.material.opacity=1-k;
+        slash.rotation.z=-0.75-k*1.15;
+        victim.group.position.x=stage.x-0.48*s;
+        victim.group.rotation.z=-0.3*s;
+        enemy.group.rotation.x=0.5*s;
+        stars.rotation.y=k*Math.PI*2.4;
+        stars.position.y=2.28+Math.sin(k*Math.PI)*0.14;
+      },token);
+      enemy.group.rotation.x=0;
+      if(token.cancelled)return;
+      await wait(0.42,token);
+      if(token.cancelled)return;
+      if(sub)sub.classList.remove("show");
+      camTarget=camBattle;
+      const rotV2=victim.group.rotation.y, rotE2=enemy.group.rotation.y;
+      await Promise.all([
+        moveTo(victim,victim.battlePos,0.5,0.25,token),
+        moveTo(enemy,enemy.battlePos,0.5,0.25,token),
+        animate(0.5,k=>{ victim.group.rotation.y=rotV2+(0.85-rotV2)*easeOut(k);
+          enemy.group.rotation.y=rotE2+((enemy.baseRotY||0)-rotE2)*easeOut(k); },token)
+      ]);
+    }
+  }catch(e){
+    // 过场异常不阻塞回合流程
+  }finally{
+    cleanupCutscene(state);
+  }
+}
+
 /* ============ UI 刷新 ============ */
 function teamShield(){ const total=G.heroes.reduce((s,h)=>s+Math.max(0,h.hp),0); return clamp(Math.round(total/40),0,10); }
+function ensureShieldDrop(shieldBefore){
+  // 答错一轮至少掉 1 格护盾：敌人残血伤害不足时，由护盾承伤补足（不致死）
+  if(shieldBefore<=0||teamShield()<shieldBefore)return;
+  const total=G.heroes.reduce((s,h)=>s+Math.max(0,h.hp),0);
+  let need=Math.floor(total-(shieldBefore-0.5)*40)+1;
+  const targets=G.heroes.filter(h=>h.alive).sort((a,b)=>b.hp-a.hp);
+  for(const h of targets){
+    if(need<=0)break;
+    const take=Math.min(need,Math.max(0,h.hp-1));
+    if(take>0){ h.hp-=take; need-=take; floater(h,"护盾 -1 格","hurt"); }
+  }
+  updateShieldUI();
+}
 function updateShieldUI(){
   const box=$("shieldSegs"); if(!box)return;
   const cur=G.heroes.length?teamShield():10;
@@ -1160,6 +1418,9 @@ function nextLearn(mastered){
 
 /* ============ 战斗流程 ============ */
 async function startBattle(){
+  G.battleEpoch++;
+  if(G.cutscene){ G.cutscene.token.cancelled=true; cleanupCutscene(G.cutscene); }
+  showAnswerUI();
   G.wave=1; G.endless=false; G.combo=0; G.score=0; G.coinsEarned=0; G.victory=false;
   G.stats={total:0,correct:0,timeouts:0,maxCombo:0,times:[],wrong:[]};
   G.queue=shuffle(G.learnList.slice()); G.qIndex=0;
@@ -1197,6 +1458,8 @@ function makeOptions(word){
 }
 function nextQuestion(){
   if(G.screen!=="battle")return;
+  showAnswerUI();
+  const sub=$("cutsceneSubtitle"); if(sub)sub.classList.remove("show");
   G.current=nextWord();
   G.options=makeOptions(G.current);
   G.timeLimit=Math.max(6,12-(G.wave-1)*1.1);
@@ -1234,6 +1497,8 @@ function showFeedback(ok){
 async function answer(opt,btn){
   if(G.busy||!G.timerOn||isPaused())return;
   G.busy=true; G.timerOn=false;
+  hideAnswerUI(); // 选完/超时瞬间先把答题区撤下，屏幕交给动画
+  const epoch=G.battleEpoch;
   const elapsed=G.qElapsed||0;
   const ok=opt&&opt[0]===G.current[0];
   markOptions(btn); showFeedback(ok);
@@ -1245,8 +1510,10 @@ async function answer(opt,btn){
     if(elapsed<2.2)banner("闪避!");
     const speedRatio=clamp(1-elapsed/G.timeLimit,0,1);
     G.score+=Math.round(120+speedRatio*180+G.combo*25+G.wave*30);
+    await playCutscene(true,opt);
+    if(epoch!==G.battleEpoch)return;
     banner("我方回合");
-    await wait(0.45);
+    await wait(0.18);
     for(const hero of G.heroes){
       if(!hero.alive)continue;
       const alive=G.enemies.filter(e=>e.alive);
@@ -1263,8 +1530,11 @@ async function answer(opt,btn){
     G.combo=0; updateCombo();
     if(!G.stats.wrong.find(w=>w[0]===G.current[0]))G.stats.wrong.push(G.current);
     G.queue.splice(Math.min(G.qIndex+2,G.queue.length),0,G.current); // 错词稍后重考
+    const shieldBefore=teamShield();
+    await playCutscene(false,opt);
+    if(epoch!==G.battleEpoch)return;
     banner("敌方回合");
-    await wait(0.55);
+    await wait(0.18);
     for(const enemy of G.enemies){
       if(!enemy.alive)continue;
       const alive=G.heroes.filter(h=>h.alive);
@@ -1274,6 +1544,7 @@ async function answer(opt,btn){
       await enemyAttack(enemy,target,dmg);
       await wait(0.1);
     }
+    if(G.heroes.some(h=>h.alive))ensureShieldDrop(shieldBefore);
     await afterRound(false);
   }
 }
@@ -1304,6 +1575,7 @@ async function afterRound(wasCorrect){
 }
 function finishBattle(victory){
   G.timerOn=false;
+  if(G.cutscene){ G.cutscene.token.cancelled=true; cleanupCutscene(G.cutscene); }
   const acc=G.stats.total?G.stats.correct/G.stats.total:0;
   const avgTime=G.stats.times.length?G.stats.times.reduce((a,b)=>a+b,0)/G.stats.times.length:0;
   const shieldLeft=teamShield();
@@ -1357,6 +1629,10 @@ function drawRadar(acc,avgTime,shieldLeft){
   labels.forEach((t,i)=>{ const p=pt(i,R+26); ctx.fillText(t,p[0],p[1]+4); });
 }
 async function goHome(){
+  G.battleEpoch++;
+  if(G.cutscene){ G.cutscene.token.cancelled=true; cleanupCutscene(G.cutscene); }
+  try{ if(window.speechSynthesis&&window.speechSynthesis.cancel)window.speechSynthesis.cancel(); }catch(e){}
+  showAnswerUI();
   G.timerOn=false; G.busy=false; G.paused=false;
   G.enemies.forEach(e=>{ scene.remove(e.group); if(e.label)e.label.remove(); });
   G.enemies=[];
@@ -1372,6 +1648,10 @@ let elapsedT=0;
 function loop(){
   requestAnimationFrame(loop);
   const dt=Math.min(clock.getDelta(),0.05);
+  // 已取消的过场补间立即收尾（跳过/兜底），不被暂停卡住
+  for(let i=tweens.length-1;i>=0;i--){
+    if(tweens[i].token&&tweens[i].token.cancelled){ const tw=tweens[i]; tweens.splice(i,1); tw.res(); }
+  }
   if(!isPaused()){
     elapsedT+=dt;
     // 补间
@@ -1409,9 +1689,16 @@ function loop(){
       if(left<=0)answer(null,null);
     }
   }
-  // 相机平滑
-  camera.position.lerp(camTarget.pos,0.045);
-  camera.lookAt(camTarget.look);
+  // 相机平滑（暂停/竖屏时冻结，过场计时与镜头一起停）
+  if(!isPaused()){
+    camera.position.lerp(camTarget.pos,G.cutsceneActive?0.085:0.045);
+    if(G.camShake>0){
+      camera.position.x+=rand(-1,1)*G.camShake*0.14;
+      camera.position.y+=rand(-1,1)*G.camShake*0.1;
+      G.camShake=Math.max(0,G.camShake-dt*1.5);
+    }
+    camera.lookAt(camTarget.look);
+  }
   renderer.render(scene,camera);
   G.heroes.concat(G.enemies).forEach(updateLabel);
 }
@@ -1427,6 +1714,7 @@ $("masteredBtn").addEventListener("click",()=>nextLearn(true));
 $("pauseBtn").addEventListener("click",()=>{
   if(G.screen!=="battle")return;
   G.paused=true;
+  try{ if(window.speechSynthesis&&window.speechSynthesis.cancel)window.speechSynthesis.cancel(); }catch(e){}
   openModal('<h2>⏸️ 已暂停</h2><p style="color:#5a6785">休息一下,小橙子小队原地待命。</p>'+
     '<div style="display:flex;gap:14px;justify-content:center;margin-top:16px"><button class="btn" id="resumeBtn">继续战斗</button><button class="btn blue" id="pauseHomeBtn">回到标题</button></div>');
   $("resumeBtn").addEventListener("click",()=>{ G.paused=false; closeModal(); });
@@ -1440,7 +1728,14 @@ $("wordCard").addEventListener("click",()=>{
   if(!G.current||!window.speechSynthesis)return;
   try{ const u=new SpeechSynthesisUtterance(G.current[0]); u.lang=/[぀-ヿ]/.test(G.current[0])?"ja-JP":"en-US"; u.rate=0.85; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){}
 });
+document.addEventListener("click",e=>{
+  if(!G.cutscene||isPaused())return;
+  if(e.target&&e.target.closest&&e.target.closest("button,.modal,#portraitGate"))return;
+  if(performance.now()-G.cutscene.startedAt<300)return; // 防选答案的同一次点击/连点误跳过
+  skipCutscene();
+});
 document.addEventListener("keydown",e=>{
+  if(G.cutscene&&(e.key===" "||e.key==="Enter")){ if(!isPaused())skipCutscene(); return; }
   if(G.screen==="battle"&&["1","2","3","4"].includes(e.key)){
     const idx=parseInt(e.key,10)-1;
     const btn=document.querySelectorAll(".opt")[idx];
@@ -1456,7 +1751,7 @@ resize();
 showScreen("home");
 updateShieldUI();
 loop();
-window.__game={G:G,BOOKS:BOOKS,startLearn:startLearn,startBattle:startBattle,answer:answer,nextQuestion:nextQuestion,teamShield:teamShield,goHome:goHome};
+window.__game={G:G,BOOKS:BOOKS,startLearn:startLearn,startBattle:startBattle,answer:answer,nextQuestion:nextQuestion,teamShield:teamShield,goHome:goHome,playCutscene:playCutscene,skipCutscene:skipCutscene,hideAnswerUI:hideAnswerUI,showAnswerUI:showAnswerUI};
 </script>
 </body>
 </html>
