@@ -8,15 +8,19 @@
 <link rel="preload" as="image" href="assets/toufu.webp">
 <link rel="preload" as="image" href="assets/molly.webp">
 <link rel="preload" as="image" href="assets/hammer.webp">
+<link rel="preload" as="image" href="assets/xiaochengzi-atk.webp">
+<link rel="preload" as="image" href="assets/toufu-atk.webp">
+<link rel="preload" as="image" href="assets/molly-atk.webp">
+<link rel="preload" as="image" href="assets/hammer-atk.webp">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#8fd3f4;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#24304d;user-select:none}
 #gl{position:fixed;inset:0}
 #gl canvas{display:block}
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
-.unit-label{position:absolute;transform:translate(-50%,-100%);text-align:center;width:92px;margin-left:-46px}
-.unit-label .nm{font-size:13px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.55),0 0 2px rgba(0,0,0,.4);letter-spacing:.5px}
-.unit-label .bar{height:8px;background:rgba(20,30,50,.55);border:1.5px solid rgba(255,255,255,.9);border-radius:5px;overflow:hidden;margin-top:2px}
+.unit-label{position:absolute;transform:translate(-50%,-100%);text-align:center;width:88px;margin-left:-44px}
+.unit-label .nm{font-size:14px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.55),0 0 2px rgba(0,0,0,.4);letter-spacing:.5px}
+.unit-label .bar{height:9px;background:rgba(20,30,50,.55);border:1.5px solid rgba(255,255,255,.9);border-radius:5px;overflow:hidden;margin-top:2px}
 .unit-label .bar i{display:block;height:100%;background:linear-gradient(90deg,#57d95e,#a8ec5a);border-radius:4px;transition:width .35s}
 .unit-label.enemy .bar i{background:linear-gradient(90deg,#ff5d5d,#ffb35c)}
 .unit-label .shieldpips{font-size:10px;color:#ffd75e;text-shadow:0 1px 2px rgba(0,0,0,.6);letter-spacing:2px;height:13px}
@@ -636,8 +640,8 @@ const fogColor=new THREE.Color(0xa8dcf5); if(fogColor.convertSRGBToLinear)fogCol
 scene.fog = new THREE.Fog(fogColor, 26, 60);
 const camera = new THREE.PerspectiveCamera(44, 16/9, 0.1, 120);
 const camHome = {pos:new THREE.Vector3(0.4,4.6,14.5), look:new THREE.Vector3(1.2,1.7,0)};
-const camBattle = {pos:new THREE.Vector3(0,8.2,14.8), look:new THREE.Vector3(0,0.9,-0.6)};
-const camCutscene = {pos:new THREE.Vector3(0,2.15,7.0), look:new THREE.Vector3(0,1.3,1.2)};
+const camBattle = {pos:new THREE.Vector3(0,5.7,13.4), look:new THREE.Vector3(0,1.25,-0.7)};
+const camCutscene = {pos:new THREE.Vector3(0,2.7,8.8), look:new THREE.Vector3(0,1.95,1.2)};
 let camTarget = camHome;
 camera.position.copy(camHome.pos); camera.lookAt(camHome.look);
 scene.add(new THREE.HemisphereLight(0xe6f4ff,0x8fd67e,1.28));
@@ -923,13 +927,13 @@ const ENEMY_TYPES={
 
 /* ============ 单位与站位 ============ */
 const HERO_DEFS=[
-  {name:"小橙子",build:buildBoy,atk:27,kind:"sword",img:"assets/xiaochengzi.webp",aspect:508/900,height:2.6},
-  {name:"Toufu",build:buildToufu,atk:21,kind:"basket",img:"assets/toufu.webp",aspect:548/900,height:2.35,flipInBattle:true},
-  {name:"Molly",build:buildMolly,atk:23,kind:"magic",img:"assets/molly.webp",aspect:550/900,height:2.25},
-  {name:"Hammer",build:buildHammer,atk:25,kind:"pan",img:"assets/hammer.webp",aspect:496/900,height:2.3}
+  {name:"小橙子",build:buildBoy,atk:27,kind:"sword",img:"assets/xiaochengzi.webp",aspect:508/900,height:2.6,atkImg:"assets/xiaochengzi-atk.webp",atkAspect:520/900},
+  {name:"Toufu",build:buildToufu,atk:21,kind:"basket",img:"assets/toufu.webp",aspect:548/900,height:2.35,flipInBattle:true,atkImg:"assets/toufu-atk.webp",atkAspect:585/900},
+  {name:"Molly",build:buildMolly,atk:23,kind:"magic",img:"assets/molly.webp",aspect:550/900,height:2.25,atkImg:"assets/molly-atk.webp",atkAspect:780/900},
+  {name:"Hammer",build:buildHammer,atk:25,kind:"pan",img:"assets/hammer.webp",aspect:496/900,height:2.3,atkImg:"assets/hammer-atk.webp",atkAspect:588/900}
 ];
-/* 朝向:精灵正面图朝敌方(右侧)转约 35°,开场/特写正对镜头;平滑插值转动 */
-const FACE_TURN=0.62;
+/* 朝向:战斗待机只偏转约 13° 朝敌方(大角度转平面会像纸片),靠姿势图方向感;开场/特写正对镜头 */
+const FACE_TURN=0.22;
 const SPRITE_BRIGHT={r:1.24,g:1.21,b:1.16};
 function setFacing(u,mode){
   if(!u)return;
@@ -938,7 +942,7 @@ function setFacing(u,mode){
     const toEnemy=(mode==="enemy"||mode==="target");
     u.faceOffsetTarget=toEnemy?FACE_TURN:0;
     /* Toufu 竹篓在原图右侧:战斗时水平翻转,竹篓落到身后左侧,脸朝右侧怪物 */
-    u.spriteFlipTarget=(toEnemy&&u.flipInBattle)?-1:1;
+    u.spriteFlipTarget=(toEnemy&&u.flipInBattle&&u.pose!=="atk")?-1:1;
   }else{
     u.faceOffsetTarget=(mode==="hero"||mode==="target")?-FACE_TURN:0;
   }
@@ -971,14 +975,35 @@ function attachHeroSprite(u,def){
       const wrap=new THREE.Group(); wrap.add(plane);
       u.group.add(wrap);
       u.spriteWrap=wrap; u.spriteMat=material; u.spritePlane=plane; u.spriteBaseColor=material.color.clone(); u.spriteReady=true;
+      u.idleTex=tex; u.idleAspect=def.aspect; u.atkAspect=def.atkAspect||def.aspect; u.pose="idle";
       if(u.geoGroup)u.geoGroup.visible=false;
       animate(0.45,k=>{ material.opacity=k; });
+      if(def.atkImg)texLoader.load(def.atkImg,function(at){
+        try{
+          if(THREE.sRGBEncoding!==undefined)at.encoding=THREE.sRGBEncoding;
+          if(THREE.SRGBColorSpace!==undefined&&"colorSpace" in at)at.colorSpace=THREE.SRGBColorSpace;
+          at.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+          u.atkTex=at; u.atkReady=true;
+          if(u.pose==="atk")setHeroPose(u,"atk");
+        }catch(e){}
+      },undefined,function(){ /* 动作图失败:出招用待机图+特效 */ });
     }catch(e){ /* 保留几何体 */ }
   },undefined,function(){ /* 加载失败：保留几何体，不白屏 */ });
 }
+/* 出击动作图切换:idle 待机图 / atk 动作图(朝右出击姿势);Toufu 动作图竹篓在前方,不翻转 */
+function setHeroPose(u,pose){
+  if(!u||u.side!=="hero")return;
+  u.pose=pose;
+  if(u.spriteMat){
+    const tex=pose==="atk"?(u.atkTex||u.idleTex):u.idleTex;
+    if(tex&&u.spriteMat.map!==tex){ u.spriteMat.map=tex; u.spriteMat.needsUpdate=true; }
+  }
+  const toEnemy=(u.facing==="enemy"||u.facing==="target");
+  u.spriteFlipTarget=(toEnemy&&u.flipInBattle&&pose!=="atk")?-1:1;
+}
 const HOME_POS=[[3.55,0.44,1.05],[2.15,0.44,-0.25],[4.95,0.44,-0.3],[3.55,0.44,-1.35]];
-const HERO_POS=[[-4.9,0,2.3],[-4.0,0,0.95],[-3.1,0,-0.4],[-2.2,0,-1.75]];
-const ENEMY_POS=[[2.2,0,-1.95],[3.1,0,-0.6],[4.0,0,0.75],[4.9,0,2.1]];
+const HERO_POS=[[-6.9,0,2.6],[-5.35,0,1.25],[-3.8,0,-0.1],[-2.25,0,-1.45]];
+const ENEMY_POS=[[2.25,0,-1.45],[3.8,0,-0.1],[5.35,0,1.25],[6.9,0,2.6]];
 function makeLabel(unit){
   const el=document.createElement("div");
   el.className="unit-label"+(unit.side==="enemy"?" enemy":"");
@@ -993,8 +1018,10 @@ function createHeroes(){
     const u={name:d.name,side:"hero",kind:d.kind,atk:d.atk,group:group,hp:100,maxHp:100,alive:true,acting:false,
       homePos:new THREE.Vector3(HOME_POS[i][0],HOME_POS[i][1],HOME_POS[i][2]),
       battlePos:new THREE.Vector3(HERO_POS[i][0],0,HERO_POS[i][2]),phase:Math.random()*6.28,baseRotY:0.25,
-      flipInBattle:!!d.flipInBattle,facing:"camera",faceOffset:0,faceOffsetTarget:0,faceYaw:0,spriteFlip:1,spriteFlipTarget:1};
-    u.geoGroup=geoGroup; u.spriteReady=false; u.labelH=d.height+0.18;
+      flipInBattle:!!d.flipInBattle,facing:"camera",faceOffset:0,faceOffsetTarget:0,faceYaw:0,spriteFlip:1,spriteFlipTarget:1,pose:"idle"};
+    u.geoGroup=geoGroup; u.spriteReady=false;
+    u.battleScale=1.68-i*0.07; /* 战斗放大50%+;近大远小 */
+    u.displayScale=1; u.labelH=d.height*u.battleScale+0.3; u.labelLift=(i%2)*0.5;
     u.blob=addBlobShadow(group,0.66);
     group.position.copy(u.homePos); group.rotation.y=u.baseRotY;
     makeLabel(u); u.label.style.display="none";
@@ -1019,9 +1046,12 @@ function spawnEnemies(wave){
     const u={name:def.name,side:"enemy",type:type,group:group,alive:true,acting:false,
       hp:Math.round(def.hp*hpScale),maxHp:Math.round(def.hp*hpScale),
       atk:Math.round(def.atk*atkScale),shield:(type==="boss"?6:0),
-      battlePos:new THREE.Vector3(ENEMY_POS[i][0],0,ENEMY_POS[i][2]),baseScale:group.scale.x,phase:Math.random()*6.28,baseRotY:-0.85,
+      battlePos:new THREE.Vector3(ENEMY_POS[i][0],0,ENEMY_POS[i][2]),phase:Math.random()*6.28,baseRotY:-0.85,
       facing:"hero",faceOffset:-FACE_TURN,faceOffsetTarget:-FACE_TURN,faceYaw:-FACE_TURN};
-    u.blob=addBlobShadow(group,type==="boss"?1.15:0.68);
+    u.baseScale=(type==="boss"?1.85:1.42+i*0.09); /* 敌人放大,近大远小 */
+    group.scale.setScalar(u.baseScale);
+    u.labelH=type==="boss"?4.4:3.35; u.labelLift=(i%2)*0.5;
+    u.blob=addBlobShadow(group,type==="boss"?1.15:0.72);
     group.position.copy(u.battlePos); group.position.x+=7; group.rotation.y=u.baseRotY;
     makeLabel(u);
     return u;
@@ -1031,7 +1061,7 @@ function spawnEnemies(wave){
 function updateLabel(u){
   if(!u.label) return;
   if(G.screen!=="battle"||!u.alive){ u.label.style.display="none"; return; }
-  const v=u.group.position.clone(); v.y+= (u.type==="boss"?3.4:(u.labelH||2.55));
+  const v=u.group.position.clone(); v.y+= (u.labelH||2.55)+(u.labelLift||0);
   v.project(camera);
   if(v.z>1){ u.label.style.display="none"; return; }
   u.label.style.display="block";
@@ -1041,7 +1071,7 @@ function updateLabel(u){
   u.labelPips.textContent = u.shield>0 ? "◆".repeat(u.shield) : "";
 }
 function floater(unit,text,cls){
-  const v=unit.group.position.clone(); v.y+=2.3; v.project(camera);
+  const v=unit.group.position.clone(); v.y+=(unit.labelH?unit.labelH*0.82:2.3); v.project(camera);
   const el=document.createElement("div"); el.className="floater "+(cls||""); el.textContent=text;
   el.style.left=((v.x*0.5+0.5)*window.innerWidth+rand(-24,24))+"px";
   el.style.top=((-v.y*0.5+0.5)*window.innerHeight)+"px";
@@ -1115,59 +1145,96 @@ function applyDamage(target,dmg,opts){
   updateShieldUI();
   return target.hp<=0;
 }
+/* 挥击轨迹弧光 */
+async function slashArc(pos,color,dir){
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(1.15,0.09,10,36,Math.PI*1.15),
+    mat(color,{transparent:true,opacity:1,emissive:color,emissiveIntensity:1.15}));
+  arc.position.copy(pos); arc.position.y=1.7; arc.position.z+=0.7;
+  arc.rotation.set(0.1,0.15,(dir||1)>0?-0.7:2.2); arc.castShadow=false; scene.add(arc);
+  await animate(0.3,k=>{ arc.scale.setScalar(0.7+k*0.75); arc.material.opacity=1-k;
+    arc.rotation.z+=((dir||1)>0?-1:1)*0.09; });
+  scene.remove(arc);
+}
+/* 冲击震波圈 */
+async function shockRing(pos,color){
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(0.7,0.07,10,40),
+    mat(color,{transparent:true,opacity:0.95,emissive:color,emissiveIntensity:1}));
+  ring.position.copy(pos); ring.position.y=0.35; ring.rotation.x=Math.PI/2; ring.castShadow=false; scene.add(ring);
+  await animate(0.42,k=>{ ring.scale.setScalar(1+k*2.6); ring.material.opacity=0.95*(1-k); });
+  scene.remove(ring);
+}
 async function heroAttack(hero,target,dmg,crit){
-  hero.acting=true; setFacing(hero,"target");
+  hero.acting=true; setFacing(hero,"target"); setHeroPose(hero,"atk");
   const home=hero.battlePos.clone();
   const face=Math.atan2(target.group.position.x-hero.group.position.x,target.group.position.z-hero.group.position.z);
   hero.group.rotation.y=face;
+  const hitColor=hero.kind==="magic"?0xff7ab8:(hero.kind==="sword"?0xffe98a:0xffb35c);
   if(hero.kind==="magic"){
-    const armR=hero.group.userData.armR, armL=hero.group.userData.armL;
-    await animate(0.3,k=>{ const s=Math.sin(k*Math.PI);
-      if(!hero.spriteReady){ armR.rotation.x=-2.4*k; armL.rotation.x=-2.4*k; }
-      else { hero.group.rotation.z=Math.sin(k*Math.PI*2)*0.1; const sc=1+s*0.07; hero.group.scale.set(sc,sc,sc); }
-      hero.group.position.y=s*0.3; });
-    await projectile(hero.group.position,target.group.position,0xff7ab8,0.19);
-    armR.rotation.x=0; armL.rotation.x=0; hero.group.position.y=0; hero.group.rotation.z=0; hero.group.scale.set(1,1,1);
+    /* Molly:动作图蓄力 -> 粉色法术弹 -> 命中 */
+    await animate(0.34,k=>{ const s2=Math.sin(k*Math.PI);
+      hero.group.rotation.z=Math.sin(k*Math.PI*2)*0.08;
+      const sc=1+s2*0.1; hero.group.scale.set(sc,sc,sc);
+      hero.group.position.y=s2*0.34;
+      if(!hero.spriteReady){ const ud=hero.group.userData; if(ud.armR)ud.armR.rotation.x=-2.4*k; if(ud.armL)ud.armL.rotation.x=-2.4*k; }
+    });
+    await projectile(hero.group.position,target.group.position,0xff7ab8,0.24);
+    hero.group.position.y=0; hero.group.rotation.z=0; hero.group.scale.set(1,1,1);
+    const ud=hero.group.userData; if(ud.armR)ud.armR.rotation.x=0; if(ud.armL)ud.armL.rotation.x=0;
+    shockRing(target.group.position,0xff7ab8);
+    const dead=applyDamage(target,dmg,{crit:crit,color:hitColor});
+    G.camShake=Math.max(G.camShake,0.35);
+    await hitReact(target);
+    await wait(0.25);
+    setHeroPose(hero,"idle");
+    if(dead) await dieUnit(target);
   } else {
-    const dest=target.group.position.clone(); dest.x-=1.25; dest.z+= (hero.group.position.z>target.group.position.z?0.5:-0.5);
-    await moveTo(hero,dest,0.34,0.35);
-    const arm=hero.group.userData.armR;
-    if(hero.kind==="basket"){
-      await animate(0.3,k=>{ const s=Math.sin(k*Math.PI);
-        if(hero.spriteReady){ hero.group.rotation.z=Math.sin(k*Math.PI*2)*0.22; const sc=1+s*0.08; hero.group.scale.set(sc,sc,sc); }
-        else hero.group.rotation.y=face+Math.sin(k*Math.PI*2)*0.9;
-        hero.group.position.y=s*0.45; });
-      hero.group.rotation.y=face; hero.group.rotation.z=0; hero.group.scale.set(1,1,1); hero.group.position.y=0;
-    } else {
-      await animate(0.32,k=>{ const s=Math.sin(k*Math.PI);
-        if(hero.spriteReady){ hero.group.rotation.z=-0.28*s; hero.group.position.y=s*0.18; }
-        else arm.rotation.x=-2.6*s; });
-      arm.rotation.x=0; hero.group.rotation.z=0; hero.group.position.y=0;
-    }
-    burst(target.group.position.clone().setY(1.2),hero.kind==="sword"?0xffe98a:0xffb35c,10,2,0.06);
-    await moveTo(hero,home,0.36,0.25);
+    /* 近战:动作图冲刺到目标前 -> 挥击轨迹 -> 命中停顿 -> 退回 */
+    const dest=target.group.position.clone(); dest.x-=1.9; dest.z+=(hero.group.position.z>target.group.position.z?0.55:-0.55);
+    await moveTo(hero,dest,0.34,0.4);
+    await animate(0.3,k=>{ const s2=Math.sin(k*Math.PI);
+      hero.group.rotation.z=(hero.kind==="basket"?Math.sin(k*Math.PI*2)*0.2:-0.3*s2);
+      const sc=1+s2*0.12; hero.group.scale.set(sc,sc,sc);
+      hero.group.position.y=s2*0.4;
+      if(!hero.spriteReady){ const arm=hero.group.userData.armR; if(arm)arm.rotation.x=-2.6*s2; }
+    });
+    hero.group.rotation.z=0; hero.group.scale.set(1,1,1); hero.group.position.y=0;
+    const arm=hero.group.userData.armR; if(arm)arm.rotation.x=0;
+    if(hero.kind==="sword")slashArc(target.group.position,0xffe98a,1);
+    else shockRing(target.group.position,hero.kind==="basket"?0xffb35c:0xff8a2a);
+    burst(target.group.position.clone().setY(1.7),hitColor,18,3,0.08);
+    const dead=applyDamage(target,dmg,{crit:crit,color:hitColor});
+    G.camShake=Math.max(G.camShake,crit?0.6:0.35);
+    await hitReact(target);
+    await wait(0.25); /* 命中停顿 */
+    await moveTo(hero,home,0.36,0.3);
+    setHeroPose(hero,"idle");
+    if(dead) await dieUnit(target);
   }
   hero.group.rotation.y=0.85; setFacing(hero,"enemy");
-  const dead=applyDamage(target,dmg,{crit:crit,color:hero.kind==="magic"?0xff7ab8:0xffd75e});
-  await hitReact(target);
-  if(dead) await dieUnit(target);
   hero.acting=false;
 }
 async function enemyAttack(enemy,target,dmg){
   enemy.acting=true; setFacing(enemy,"target");
   const home=enemy.battlePos.clone();
   enemy.group.rotation.y=Math.atan2(target.group.position.x-enemy.group.position.x,target.group.position.z-enemy.group.position.z);
-  const dest=target.group.position.clone(); dest.x+=1.2; dest.z+=(enemy.group.position.z>target.group.position.z?0.45:-0.45);
-  await moveTo(enemy,dest,0.36,0.4);
-  await animate(0.3,k=>{ enemy.group.rotation.x=0.55*Math.sin(k*Math.PI); enemy.group.position.y=Math.sin(k*Math.PI)*0.3; });
-  enemy.group.rotation.x=0; enemy.group.position.y=0;
+  const dest=target.group.position.clone(); dest.x+=1.9; dest.z+=(enemy.group.position.z>target.group.position.z?0.55:-0.55);
+  await moveTo(enemy,dest,0.36,0.45);
+  const bs=enemy.baseScale||1;
+  await animate(0.32,k=>{ const s2=Math.sin(k*Math.PI);
+    enemy.group.rotation.x=0.55*s2; enemy.group.rotation.z=-0.22*s2;
+    enemy.group.position.y=s2*0.42;
+    const sc=bs*(1+s2*0.16); enemy.group.scale.set(sc,sc,sc); });
+  enemy.group.rotation.x=0; enemy.group.rotation.z=0; enemy.group.position.y=0; enemy.group.scale.set(bs,bs,bs);
+  slashArc(target.group.position,0xff6b5e,-1); /* 挥爪弧光 */
+  burst(target.group.position.clone().setY(1.7),0xff8a7a,16,2.8,0.08);
   const shieldBefore=teamShield();
   const dead=applyDamage(target,dmg,{color:0xff8a7a});
   floater(target,"挨打!","hurt");
   await hitReact(target);
   if(teamShield()<shieldBefore) floater(target,"护盾 -1 格","hurt");
   if(dead){ await dieUnit(target); banner(target.name+" 倒下了!"); }
-  await moveTo(enemy,home,0.38,0.25);
+  await wait(0.2);
+  await moveTo(enemy,home,0.38,0.3);
   enemy.group.rotation.y=enemy.baseRotY; setFacing(enemy,"hero");
   enemy.acting=false;
 }
@@ -1281,6 +1348,7 @@ function restoreCutsceneUnit(u){
   u.acting=false;
   if(u.alive&&u.battlePos)u.group.position.copy(u.battlePos);
   u.group.rotation.set(0,u.side==="hero"?0.85:(u.baseRotY||0),0);
+  if(u.side==="hero")setHeroPose(u,"idle");
   setFacing(u,u.side==="hero"?"enemy":"hero");
   resetSpriteColor(u);
   const bs=u.baseScale||1; u.group.scale.set(bs,bs,bs);
@@ -1319,7 +1387,7 @@ async function flourishHero(hero,state){
   ring.position.copy(hero.group.position); ring.position.y=0.14; ring.rotation.x=Math.PI/2; ring.castShadow=false;
   scene.add(ring); state.effects.push(ring);
   const halo=new THREE.Mesh(new THREE.TorusGeometry(0.52,0.045,10,36),mat(colors[1],{transparent:true,opacity:0.95,emissive:colors[1],emissiveIntensity:1}));
-  halo.position.copy(hero.group.position); halo.position.y=2.72; halo.rotation.x=Math.PI/2.25; halo.castShadow=false;
+  halo.position.copy(hero.group.position); halo.position.y=(hero.labelH||4.2)-0.35; halo.rotation.x=Math.PI/2.25; halo.castShadow=false;
   scene.add(halo); state.effects.push(halo);
   const flash=$("cutsceneFlash");
   let burstStep=0;
@@ -1348,11 +1416,11 @@ async function flourishHero(hero,state){
     ring.scale.setScalar(1+k*1.9);
     ring.material.opacity=0.9*(1-k);
     halo.rotation.z=k*Math.PI*2;
-    halo.position.y=2.72+pulse*0.22;
+    halo.position.y=(hero.labelH||4.2)-0.35+pulse*0.22;
     halo.material.opacity=0.95*(1-Math.max(0,k-0.72)/0.28);
     if(flash)flash.style.opacity=String(Math.max(0,0.72-Math.abs(k-0.46)*2.4));
     while(burstStep<thresholds.length&&k>=thresholds[burstStep]){
-      const p=hero.group.position.clone(); p.y=1.45;
+      const p=hero.group.position.clone(); p.y=2.1;
       burst(p,colors[burstStep%colors.length],26,3.4,0.085);
       burst(p,0xffffff,10,2.2,0.055);
       burstStep++;
@@ -1391,8 +1459,8 @@ async function playCutscene(ok,opt){
     if(sub)sub.className="show wrong";
     speakText(word[0],isJa?"ja-JP":"en-US",0.88,1);
   }
-  camCutscene.pos.set(0,2.15,7.0);
-  camCutscene.look.set(0,1.3,1.2);
+  camCutscene.pos.set(0,2.7,8.8);
+  camCutscene.look.set(0,1.95,1.2);
   camTarget=camCutscene;
   // 兜底：动画回调若丢失，4.2 秒强制收尾；暂停/竖屏时顺延
   const watchdogCheck=()=>{
@@ -1404,7 +1472,7 @@ async function playCutscene(ok,opt){
   const stage=new THREE.Vector3(0,0,1.2);
   try{
     if(ok){
-      hero.acting=true;
+      hero.acting=true; setHeroPose(hero,"atk"); /* 特写用动作图放大展示 */
       const rot0=hero.group.rotation.y;
       await Promise.all([
         moveTo(hero,stage,0.55,0.55,token),
@@ -1431,14 +1499,14 @@ async function playCutscene(ok,opt){
         animate(0.5,k=>{ victim.group.rotation.y=rotV+(0.45-rotV)*easeOut(k); enemy.group.rotation.y=rotE+(-1.45-rotE)*easeOut(k); },token)
       ]);
       if(token.cancelled)return;
-      await moveTo(enemy,new THREE.Vector3(1.35,0,1.05),0.28,0.15,token);
+      await moveTo(enemy,new THREE.Vector3(2.1,0,1.05),0.28,0.15,token);
       if(token.cancelled)return;
       // 斩击刀光（纯演出，不扣血；扣血仍在随后敌方回合结算一次）
       const slash=new THREE.Mesh(new THREE.TorusGeometry(0.98,0.075,10,36,Math.PI*1.18),
         mat(0xff3b30,{transparent:true,opacity:1,emissive:0xff2222,emissiveIntensity:1.1}));
-      slash.position.set(-0.05,1.3,1.78); slash.rotation.set(0.15,0.2,-0.75); slash.castShadow=false;
+      slash.position.set(-0.05,2.0,1.78); slash.scale.setScalar(1.35); slash.rotation.set(0.15,0.2,-0.75); slash.castShadow=false;
       scene.add(slash); state.effects.push(slash);
-      const stars=new THREE.Group(); stars.position.set(0,2.28,1.2); scene.add(stars); state.effects.push(stars);
+      const stars=new THREE.Group(); stars.position.set(0,(victim.labelH||4.2)-0.15,1.2); scene.add(stars); state.effects.push(stars);
       for(let i=0;i<6;i++){
         const a=i/6*Math.PI*2;
         const st=new THREE.Mesh(SPH(0.09,10,8),mat(0xffd75e,{transparent:true,opacity:1,emissive:0xf5a623,emissiveIntensity:0.9}));
@@ -1446,7 +1514,7 @@ async function playCutscene(ok,opt){
       }
       flashUnit(victim,0xff2222);
       floater(victim,"挨打!","hurt");
-      burst(victim.group.position.clone().setY(1.35),0xff6b5e,24,3.1,0.08);
+      burst(victim.group.position.clone().setY(2.0),0xff6b5e,24,3.1,0.08);
       G.camShake=0.85;
       await animate(0.8,k=>{
         const s=Math.sin(k*Math.PI);
@@ -1457,7 +1525,7 @@ async function playCutscene(ok,opt){
         victim.group.rotation.z=-0.3*s;
         enemy.group.rotation.x=0.5*s;
         stars.rotation.y=k*Math.PI*2.4;
-        stars.position.y=2.28+Math.sin(k*Math.PI)*0.14;
+        stars.position.y=(victim.labelH||4.2)-0.15+Math.sin(k*Math.PI)*0.14;
       },token);
       enemy.group.rotation.x=0;
       if(token.cancelled)return;
@@ -1522,7 +1590,7 @@ function showScreen(name){
 }
 async function heroesTo(positions,rotY){
   await Promise.all(G.heroes.map((h,i)=>{
-    h.group.visible=true; h.group.rotation.x=0; resetSpriteColor(h);
+    h.group.visible=true; h.group.rotation.x=0; resetSpriteColor(h); setHeroPose(h,"idle");
     setFacing(h,positions==="home"?"camera":"enemy");
     h.group.traverse(o=>{ if(o.isMesh&&o.material.transparent&&o.material.opacity<1)o.material.opacity=1; });
     const target=positions==="home"?h.homePos:h.battlePos;
@@ -1618,7 +1686,7 @@ async function startBattle(){
   G.wave=1; G.endless=false; G.combo=0; G.score=0; G.coinsEarned=0; G.victory=false;
   G.stats={total:0,correct:0,timeouts:0,maxCombo:0,times:[],wrong:[]};
   G.queue=shuffle(G.learnList.slice()); G.qIndex=0;
-  G.heroes.forEach(h=>{ h.hp=h.maxHp; h.alive=true; h.group.visible=true; h.group.rotation.set(0,0.85,0); setFacing(h,"enemy"); resetSpriteColor(h); });
+  G.heroes.forEach(h=>{ h.hp=h.maxHp; h.alive=true; h.group.visible=true; h.group.rotation.set(0,0.85,0); setHeroPose(h,"idle"); setFacing(h,"enemy"); resetSpriteColor(h); });
   G.startTime=performance.now();
   showScreen("battle");
   updateShieldUI(); updateCombo();
@@ -1908,6 +1976,11 @@ function loop(){
   });
   // 精灵 billboard:以正对镜头为基准按 facing 偏转 yaw(只转 yaw,保持直立);投影贴地
   G.heroes.forEach(u=>{
+    /* 战斗放大:displayScale 平滑过渡(开场1 -> 战斗约1.5-1.68) */
+    const targetScale=G.screen==="home"?1:(u.battleScale||1.55);
+    if(u.displayScale===undefined)u.displayScale=1;
+    u.displayScale+=(targetScale-u.displayScale)*Math.min(1,fdt*5+0.02);
+    if(Math.abs(targetScale-u.displayScale)<0.01)u.displayScale=targetScale;
     if(u.spriteWrap){
       const dx=camera.position.x-u.group.position.x, dz=camera.position.z-u.group.position.z;
       u.spriteWrap.rotation.y=Math.atan2(dx,dz)-u.group.rotation.y+(u.faceOffset||0);
@@ -1915,15 +1988,20 @@ function loop(){
         const comp=Math.min(1.3,1/Math.max(0.72,Math.cos(u.faceOffset||0)));
         let flip=u.spriteFlip===undefined?1:u.spriteFlip;
         if(Math.abs(flip)<0.08)flip=(flip<0?-0.08:0.08);
-        u.spritePlane.scale.x=flip*comp;
+        const poseW=(u.pose==="atk"&&u.atkTex&&u.idleAspect)?(u.atkAspect/u.idleAspect):1;
+        u.spritePlane.scale.x=flip*comp*poseW*u.displayScale;
+        u.spritePlane.scale.y=u.displayScale;
       }
+    }else if(u.geoGroup){
+      u.geoGroup.scale.setScalar(u.displayScale); /* 贴图失败兜底几何体同步放大 */
     }
     if(u.blob){
       const baseY=G.screen==="home"?u.homePos.y:0;
       u.blob.position.y=baseY-u.group.position.y+0.02;
+      const bs=u.displayScale; u.blob.scale.set(bs,0.62*bs,1);
     }
   });
-  G.enemies.forEach(u=>{ if(u.blob)u.blob.position.y=-u.group.position.y+0.02; });
+  G.enemies.forEach(u=>{ if(u.blob){ u.blob.position.y=-u.group.position.y+0.02; u.blob.scale.set(1,0.62,1); /* 组缩放已放大 */ } });
   renderer.render(scene,camera);
   G.heroes.concat(G.enemies).forEach(updateLabel);
 }
@@ -1991,7 +2069,8 @@ loop();
 window.__game={G:G,BOOKS:BOOKS,settings:settings,FACE_TURN:FACE_TURN,SPRITE_BRIGHT:SPRITE_BRIGHT,
   startLearn:startLearn,startBattle:startBattle,answer:answer,nextQuestion:nextQuestion,teamShield:teamShield,goHome:goHome,
   playCutscene:playCutscene,skipCutscene:skipCutscene,hideAnswerUI:hideAnswerUI,showAnswerUI:showAnswerUI,
-  setFacing:setFacing,speakText:speakText,pickVoice:pickVoice,voiceScore:voiceScore,sortedVoices:sortedVoices,
+  setFacing:setFacing,setHeroPose:setHeroPose,heroAttack:heroAttack,enemyAttack:enemyAttack,
+  HERO_POS:HERO_POS,ENEMY_POS:ENEMY_POS,updateLabel:updateLabel,speakText:speakText,pickVoice:pickVoice,voiceScore:voiceScore,sortedVoices:sortedVoices,
   refreshVoices:refreshVoices,openSettings:openSettings};
 </script>
 </body>
