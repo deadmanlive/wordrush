@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>单词斩怪大作战 · HTML版</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    background:linear-gradient(180deg,#7ed6ff 0%,#b8ecff 45%,#fff3c9 100%);
+    min-height:100vh;color:#3a2b4f;
+  }
+  #app{max-width:860px;margin:0 auto;padding:14px 14px 30px}
+  h1.logo{
+    text-align:center;font-size:clamp(30px,7vw,46px);margin:10px 0 2px;letter-spacing:2px;
+    color:#ff5d8f;text-shadow:2px 3px 0 #fff,4px 5px 0 rgba(255,93,143,.35);
+  }
+  .subtitle{text-align:center;color:#5b4a7a;margin:0 0 14px;font-size:15px}
+  .panel{
+    background:rgba(255,255,255,.92);border-radius:24px;padding:18px;
+    box-shadow:0 8px 24px rgba(90,60,160,.18);border:3px solid #fff;
+  }
+  .topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .pill{background:#fff;border-radius:999px;padding:7px 14px;font-weight:700;box-shadow:0 3px 10px rgba(90,60,160,.15)}
+  .coin{color:#e8930c}
+  button{font-family:inherit;cursor:pointer;border:none}
+  .btn{
+    background:linear-gradient(180deg,#ffb347,#ff8a3d);color:#fff;font-size:18px;font-weight:800;
+    padding:13px 26px;border-radius:999px;box-shadow:0 5px 0 #d96a1e,0 8px 16px rgba(217,106,30,.35);
+    transition:transform .08s;
+  }
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #d96a1e}
+  .btn.pink{background:linear-gradient(180deg,#ff8fb3,#ff5d8f);box-shadow:0 5px 0 #d63d6e,0 8px 16px rgba(214,61,110,.35)}
+  .btn.pink:active{box-shadow:0 1px 0 #d63d6e}
+  .btn.blue{background:linear-gradient(180deg,#5ec8ff,#2f9df0);box-shadow:0 5px 0 #1c74bd,0 8px 16px rgba(28,116,189,.35)}
+  .btn.blue:active{box-shadow:0 1px 0 #1c74bd}
+  .btn.ghost{background:#fff;color:#5b4a7a;box-shadow:0 4px 0 #d9d2ea}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .books{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:14px 0}
+  .book{
+    border-radius:20px;padding:16px 14px;color:#fff;text-align:left;position:relative;overflow:hidden;
+    box-shadow:0 6px 16px rgba(60,40,110,.25);transition:transform .1s;min-height:118px;
+  }
+  .book:active{transform:scale(.97)}
+  .book .bname{font-size:21px;font-weight:900;text-shadow:1px 2px 0 rgba(0,0,0,.18)}
+  .book .bdesc{font-size:13px;opacity:.95;margin-top:4px;line-height:1.5}
+  .book .bprog{margin-top:10px;background:rgba(255,255,255,.35);border-radius:999px;height:10px;overflow:hidden}
+  .book .bprog i{display:block;height:100%;background:#fff;border-radius:999px}
+  .book .bcount{font-size:12px;margin-top:5px;font-weight:700}
+  .settings{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:6px}
+  .settings label{font-weight:700;font-size:15px}
+  .settings select{
+    font-size:16px;padding:8px 12px;border-radius:12px;border:2px solid #d9d2ea;background:#fff;font-family:inherit;font-weight:700;color:#3a2b4f;
+  }
+  .chars{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px}
+  .charcard{
+    flex:1;min-width:140px;background:#f6f1ff;border:3px solid #e3d9ff;border-radius:18px;padding:12px;text-align:center;
+  }
+  .charcard.sel{border-color:#ff5d8f;background:#fff0f5}
+  .charcard .cname{font-weight:900;font-size:17px;margin-top:4px}
+  .charcard .cdesc{font-size:13px;color:#7a6a9a;margin:3px 0 9px}
+  .charcard button{font-size:15px;padding:9px 18px}
+  h2.sec{margin:20px 0 4px;font-size:20px;color:#5b3a8a}
+  /* 学习卡 */
+  .learncard{text-align:center;padding:10px 4px}
+  .learncard .word{font-size:clamp(38px,10vw,58px);font-weight:900;color:#3a2b4f;line-height:1.15;word-break:break-word}
+  .learncard .phon{font-size:19px;color:#8a76b8;margin:6px 0}
+  .learncard .meaning{font-size:27px;font-weight:800;color:#ff5d8f;margin:12px 0}
+  .learncard .example{background:#f6f1ff;border-radius:16px;padding:14px;font-size:17px;line-height:1.6;color:#4a3a6a}
+  .learncard .example .excn{color:#8a76b8;font-size:15px;margin-top:4px}
+  .rowbtns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+  .progressline{text-align:center;color:#8a76b8;font-weight:700;margin-bottom:6px}
+  .dots{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+  .dots i{width:11px;height:11px;border-radius:50%;background:#ddd2f5}
+  .dots i.on{background:#ff5d8f}
+  .dots i.done{background:#4ecb71}
+  /* 战斗场景 */
+  .scene{
+    position:relative;height:270px;border-radius:22px;overflow:hidden;margin-bottom:14px;
+    background:linear-gradient(180deg,#8fdcff 0%,#c9f2ff 55%,#a8e063 56%,#7ec850 100%);
+    border:3px solid #fff;box-shadow:inset 0 -18px 30px rgba(60,120,40,.25);
+  }
+  .scene.boss-scene{background:linear-gradient(180deg,#5b3a8a 0%,#8a5ac8 55%,#6a4a9a 56%,#4a2f73 100%)}
+  .sun{position:absolute;top:16px;right:22px;width:52px;height:52px;border-radius:50%;
+    background:radial-gradient(circle at 40% 40%,#fff7ae,#ffd93d);box-shadow:0 0 34px 12px rgba(255,217,61,.55)}
+  .cloud{position:absolute;background:#fff;border-radius:999px;opacity:.92;animation:drift 14s linear infinite}
+  .cloud::before,.cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+  .cloud.c1{width:86px;height:26px;top:26px;left:-100px}
+  .cloud.c1::before{width:40px;height:40px;top:-20px;left:14px}
+  .cloud.c1::after{width:28px;height:28px;top:-13px;left:46px}
+  .cloud.c2{width:64px;height:20px;top:64px;left:-80px;animation-duration:20s;animation-delay:-8s}
+  .cloud.c2::before{width:30px;height:30px;top:-15px;left:10px}
+  .cloud.c2::after{width:22px;height:22px;top:-10px;left:34px}
+  @keyframes drift{from{transform:translateX(0)}to{transform:translateX(calc(100vw + 220px))}}
+  .ground{position:absolute;left:0;right:0;bottom:0;height:44%;
+    background:repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0 46px,rgba(0,0,0,.05) 46px 92px);
+    animation:scrollbg 1.1s linear infinite}
+  @keyframes scrollbg{from{background-position:0 0}to{background-position:-92px 0}}
+  .fighter{position:absolute;bottom:34px;width:128px;height:150px;transition:left .35s,right .35s}
+  .fighter svg{width:100%;height:100%;overflow:visible}
+  #heroWrap{left:6%}
+  #monsterWrap{right:6%}
+  .bob{animation:bob .55s ease-in-out infinite alternate}
+  @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-9px)}}
+  .lunge{animation:lunge .38s ease}
+  @keyframes lunge{0%{transform:translateX(0)}45%{transform:translateX(46vw)}100%{transform:translateX(0)}}
+  .mlunge{animation:mlunge .38s ease}
+  @keyframes mlunge{0%{transform:translateX(0)}45%{transform:translateX(-46vw)}100%{transform:translateX(0)}}
+  .shake{animation:shake .4s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(5px)}}
+  .flash{filter:brightness(2.1) saturate(.3)}
+  .die{animation:die .6s ease forwards}
+  @keyframes die{to{transform:translateY(46px) rotate(24deg) scale(.6);opacity:0}}
+  .enter{animation:enter .45s ease}
+  @keyframes enter{from{transform:translateX(190px);opacity:0}to{transform:translateX(0);opacity:1}}
+  .dmg{
+    position:absolute;font-size:30px;font-weight:900;color:#ff4757;pointer-events:none;z-index:5;
+    text-shadow:2px 2px 0 #fff;animation:floatup .9s ease forwards;
+  }
+  .dmg.heal{color:#2fbf71}
+  @keyframes floatup{0%{transform:translateY(0) scale(.7);opacity:0}18%{opacity:1;transform:translateY(-14px) scale(1.15)}100%{transform:translateY(-74px) scale(1);opacity:0}}
+  .slash{position:absolute;width:90px;height:90px;pointer-events:none;z-index:4;animation:slashA .32s ease forwards}
+  @keyframes slashA{0%{transform:rotate(-30deg) scale(.5);opacity:0}30%{opacity:1}100%{transform:rotate(50deg) scale(1.25);opacity:0}}
+  .hud{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .hpbox{flex:1;min-width:130px}
+  .hpbox .lab{font-size:13px;font-weight:800;margin-bottom:3px}
+  .hpbar{background:#e8e0f5;border-radius:999px;height:16px;overflow:hidden;border:2px solid #fff;box-shadow:0 2px 6px rgba(90,60,160,.2)}
+  .hpbar i{display:block;height:100%;border-radius:999px;transition:width .35s}
+  #heroHpFill{background:linear-gradient(90deg,#4ecb71,#8be04e)}
+  #monsterHpFill{background:linear-gradient(90deg,#ff5d8f,#ff8a5c)}
+  .combo{font-size:20px;font-weight:900;color:#ff8a3d;min-width:110px;text-align:center}
+  .combo.pop{animation:pop .3s ease}
+  @keyframes pop{50%{transform:scale(1.35) rotate(-3deg)}}
+  .shieldrow{text-align:center;font-size:22px;letter-spacing:3px;margin-bottom:8px;min-height:30px}
+  .qword{text-align:center;margin:4px 0 2px}
+  .qword .w{font-size:clamp(34px,9vw,50px);font-weight:900;line-height:1.15;word-break:break-word}
+  .qword .p{color:#8a76b8;font-size:17px}
+  .timerbar{background:#e8e0f5;height:12px;border-radius:999px;overflow:hidden;margin:12px 0 14px}
+  .timerbar i{display:block;height:100%;background:linear-gradient(90deg,#2f9df0,#4ecb71);border-radius:999px}
+  .timerbar i.low{background:linear-gradient(90deg,#ff4757,#ff8a3d)}
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .opt{
+    background:#fff;border:3px solid #e3d9ff;border-radius:18px;padding:18px 12px;font-size:20px;font-weight:800;
+    color:#3a2b4f;box-shadow:0 4px 0 #d9d2ea;transition:transform .08s;min-height:70px;line-height:1.35;
+  }
+  .opt .key{display:inline-block;background:#f0eaff;color:#8a76b8;border-radius:8px;padding:1px 9px;font-size:14px;margin-right:8px;vertical-align:2px}
+  .opt:active{transform:translateY(3px);box-shadow:0 1px 0 #d9d2ea}
+  .opt.correct{background:#d9f7e3;border-color:#4ecb71;color:#1c7a3d}
+  .opt.wrong{background:#ffe0e6;border-color:#ff5d8f;color:#b81f4d}
+  .opt:disabled{cursor:default}
+  .feedback{text-align:center;font-size:19px;font-weight:800;min-height:30px;margin-top:14px}
+  .feedback.good{color:#1c9a4d}
+  .feedback.bad{color:#d63d6e}
+  .phasebanner{text-align:center;font-size:24px;font-weight:900;color:#ff5d8f;margin:2px 0 10px}
+  /* 结算 */
+  .grade{font-size:96px;font-weight:900;text-align:center;line-height:1.05;
+    background:linear-gradient(180deg,#ffb347,#ff5d8f);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(3px 4px 0 rgba(255,93,143,.3))}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin:16px 0}
+  .stat{background:#f6f1ff;border-radius:16px;padding:14px;text-align:center}
+  .stat .v{font-size:26px;font-weight:900;color:#5b3a8a}
+  .stat .k{font-size:13px;color:#8a76b8;font-weight:700;margin-top:2px}
+  .wronglist{background:#fff7e8;border:2px dashed #ffb347;border-radius:16px;padding:14px 18px;margin:12px 0}
+  .wronglist h3{margin:0 0 8px;color:#d96a1e}
+  .wronglist li{margin:6px 0;font-size:16px;line-height:1.5}
+  footer{text-align:center;color:#7a6a9a;font-size:13px;margin-top:26px;line-height:1.8}
+  footer a{color:#2f9df0;font-weight:700}
+  .hidden{display:none!important}
+  @media (max-width:560px){
+    .scene{height:225px}
+    .fighter{width:104px;height:124px;bottom:26px}
+    .options{grid-template-columns:1fr}
+    .opt{min-height:62px;font-size:19px;padding:14px 12px}
+    .opt .key{display:none}
+  }
+  @media (orientation:landscape) and (max-height:500px){
+    .scene{height:180px}
+    .fighter{width:92px;height:108px;bottom:16px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <h1 class="logo">⚔️ 单词斩怪大作战</h1>
+  <p class="subtitle">背单词 · 斩怪物 · 打败汤锅王！</p>
+
+  <!-- 首页 -->
+  <div id="screen-home" class="panel">
+    <div class="topbar">
+      <span class="pill coin">🪙 金币 <span id="coinCount">0</span></span>
+      <span class="pill">📚 已学单词 <span id="learnedCount">0</span></span>
+      <button class="btn pink" id="reviewBtn" style="font-size:16px;padding:11px 22px">🔁 复习模式</button>
+    </div>
+    <h2 class="sec">📖 选择词书，开始冒险</h2>
+    <div class="books" id="bookList"></div>
+    <h2 class="sec">🦸 选择角色</h2>
+    <div class="chars" id="charList"></div>
+    <h2 class="sec">⚙️ 设置</h2>
+    <div class="settings">
+      <label>每局新词数
+        <select id="setNewWords">
+          <option value="5">5 个</option><option value="8">8 个</option>
+          <option value="10">10 个</option><option value="15">15 个</option>
+        </select>
+      </label>
+      <label>每局题数
+        <select id="setQuestions">
+          <option value="8">8 题</option><option value="12">12 题</option>
+          <option value="16">16 题</option><option value="20">20 题</option>
+        </select>
+      </label>
+    </div>
+    <p style="color:#8a76b8;font-size:14px;line-height:1.7;margin:14px 0 0">
+      玩法：先学新词，再进入战斗选出正确释义（点选或按键盘 1-4）。答得越快伤害越高，连击有额外加成；
+      答错或超时怪物会反击。错词会在 Boss 战前重考，答对才能挑战汤锅王，打碎它的全部护盾吧！
+    </p>
+  </div>
+
+  <!-- 学习 -->
+  <div id="screen-learn" class="panel hidden">
+    <div class="progressline" id="learnProgress"></div>
+    <div class="dots" id="learnDots"></div>
+    <div class="learncard">
+      <div class="word" id="learnWord"></div>
+      <div class="phon" id="learnPhon"></div>
+      <div class="meaning" id="learnMeaning"></div>
+      <div class="example"><span id="learnExample"></span><div class="excn" id="learnExampleCn"></div></div>
+    </div>
+    <div class="rowbtns">
+      <button class="btn ghost" id="masteredBtn">⭐ 已掌握，跳过</button>
+      <button class="btn" id="rememberBtn">记住了，下一个 ➜</button>
+    </div>
+    <div class="rowbtns"><button class="btn ghost" data-home style="font-size:15px;padding:10px 20px">🏠 回首页</button></div>
+  </div>
+
+  <!-- 战斗 -->
+  <div id="screen-battle" class="panel hidden">
+    <div class="phasebanner" id="phaseBanner"></div>
+    <div class="scene" id="scene">
+      <div class="sun"></div>
+      <div class="cloud c1"></div><div class="cloud c2"></div>
+      <div class="ground"></div>
+      <div class="fighter" id="heroWrap"></div>
+      <div class="fighter" id="monsterWrap"></div>
+    </div>
+    <div class="shieldrow" id="shieldRow"></div>
+    <div class="hud">
+      <div class="hpbox"><div class="lab">🦸 <span id="heroName">小勇者</span> HP <span id="heroHpNum"></span></div>
+        <div class="hpbar"><i id="heroHpFill" style="width:100%"></i></div></div>
+      <div class="combo" id="comboBox"></div>
+      <div class="hpbox"><div class="lab" style="text-align:right"><span id="monsterName">小怪</span> HP <span id="monsterHpNum"></span> 👾</div>
+        <div class="hpbar"><i id="monsterHpFill" style="width:100%"></i></div></div>
+    </div>
+    <div class="progressline" id="battleProgress"></div>
+    <div class="qword"><div class="w" id="qWord"></div><div class="p" id="qPhon"></div></div>
+    <div class="timerbar"><i id="timerFill" style="width:100%"></i></div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="rowbtns"><button class="btn ghost" data-home style="font-size:15px;padding:10px 20px">🏠 放弃战斗，回首页</button></div>
+  </div>
+
+  <!-- 结算 -->
+  <div id="screen-result" class="panel hidden">
+    <div class="phasebanner" id="resultTitle"></div>
+    <div class="grade" id="resultGrade"></div>
+    <div class="stats">
+      <div class="stat"><div class="v" id="stScore">0</div><div class="k">得分</div></div>
+      <div class="stat"><div class="v" id="stAcc">0%</div><div class="k">正确率</div></div>
+      <div class="stat"><div class="v" id="stTime">0秒</div><div class="k">用时</div></div>
+      <div class="stat"><div class="v" id="stCombo">0</div><div class="k">最高连击</div></div>
+      <div class="stat"><div class="v" id="stCoins">+0</div><div class="k">获得金币</div></div>
+    </div>
+    <div class="wronglist hidden" id="wrongBox"><h3>📝 本局错词（已加入复习队列）</h3><ul id="wrongList" style="margin:0;padding-left:20px"></ul></div>
+    <div class="rowbtns">
+      <button class="btn blue" id="againBtn">🔄 再来一局</button>
+      <button class="btn" data-home>🏠 回首页</button>
+    </div>
+  </div>
+
+  <footer>
+    HTML 版为玩法致敬的重新实现（词表、美术与代码均为独立编写），原作：
+    <a href="https://github.com/yuankui/wordrush" target="_blank" rel="noopener">yuankui/wordrush</a>
+  </footer>
+</div>
+<script>
+"use strict";
+/* ============ 词书数据（独立编写）============ */
+/* 每条: [单词, 音标/假名, 中文释义, 例句, 例句中文] */
+const BOOKS = [
+{ id:"primary", name:"小学英语", desc:"日常小词，快乐起步", color:"linear-gradient(135deg,#ff9a56,#ff5d8f)", words:[
+["apple","/ˈæpl/","苹果","I eat an apple every day.","我每天吃一个苹果。"],
+["banana","/bəˈnɑːnə/","香蕉","The monkey likes bananas.","猴子喜欢香蕉。"],
+["cat","/kæt/","猫","The cat is sleeping on the chair.","猫在椅子上睡觉。"],
+["dog","/dɒɡ/","狗","My dog runs very fast.","我的狗跑得很快。"],
+["bird","/bɜːd/","鸟","A bird is singing in the tree.","一只鸟在树上唱歌。"],
+["fish","/fɪʃ/","鱼","Fish live in the water.","鱼生活在水里。"],
+["book","/bʊk/","书","This book is very interesting.","这本书很有趣。"],
+["pen","/pen/","钢笔","I write with a blue pen.","我用一支蓝色的钢笔写字。"],
+["desk","/desk/","书桌","Your bag is on the desk.","你的书包在书桌上。"],
+["chair","/tʃeə(r)/","椅子","Please sit on this chair.","请坐在这把椅子上。"],
+["school","/skuːl/","学校","We go to school by bus.","我们坐公交车去学校。"],
+["teacher","/ˈtiːtʃə(r)/","老师","Our teacher is very kind.","我们的老师非常和蔼。"],
+["friend","/frend/","朋友","She is my best friend.","她是我最好的朋友。"],
+["happy","/ˈhæpi/","开心的","I am happy today.","我今天很开心。"],
+["water","/ˈwɔːtə(r)/","水","Please drink some water.","请喝点水。"],
+["milk","/mɪlk/","牛奶","I drink milk in the morning.","我早上喝牛奶。"],
+["bread","/bred/","面包","We eat bread for breakfast.","我们早餐吃面包。"],
+["egg","/eɡ/","鸡蛋","She cooks an egg for me.","她给我煎了一个鸡蛋。"],
+["rice","/raɪs/","米饭","Rice is white and soft.","米饭又白又软。"],
+["sun","/sʌn/","太阳","The sun rises in the east.","太阳从东方升起。"],
+["moon","/muːn/","月亮","The moon is round tonight.","今晚的月亮很圆。"],
+["star","/stɑː(r)/","星星","Stars shine at night.","星星在夜里闪烁。"],
+["tree","/triː/","树","There is a big tree in the park.","公园里有一棵大树。"],
+["flower","/ˈflaʊə(r)/","花","The flower smells sweet.","这朵花闻起来很香。"],
+["rain","/reɪn/","雨","It often rains in spring.","春天经常下雨。"],
+["snow","/snəʊ/","雪","Children love playing in the snow.","孩子们喜欢在雪地里玩。"],
+["red","/red/","红色的","She wears a red dress.","她穿着一条红裙子。"],
+["blue","/bluː/","蓝色的","The sky is blue today.","今天的天空是蓝色的。"],
+["green","/ɡriːn/","绿色的","The grass is green.","草地是绿色的。"],
+["yellow","/ˈjeləʊ/","黄色的","Bananas are yellow.","香蕉是黄色的。"],
+["black","/blæk/","黑色的","He has black hair.","他有一头黑发。"],
+["white","/waɪt/","白色的","Snow is white.","雪是白色的。"],
+["one","/wʌn/","一","I have one brother.","我有一个弟弟。"],
+["two","/tuː/","二","Two birds are on the roof.","屋顶上有两只鸟。"],
+["three","/θriː/","三","She has three pencils.","她有三支铅笔。"],
+["four","/fɔː(r)/","四","There are four seasons in a year.","一年有四个季节。"],
+["five","/faɪv/","五","I have five fingers on one hand.","我一只手有五根手指。"],
+["six","/sɪks/","六","We get up at six.","我们六点起床。"],
+["seven","/ˈsevn/","七","There are seven days in a week.","一周有七天。"],
+["eight","/eɪt/","八","The spider has eight legs.","蜘蛛有八条腿。"],
+["nine","/naɪn/","九","Nine plus one is ten.","九加一等于十。"],
+["ten","/ten/","十","Count from one to ten.","从一数到十。"],
+["run","/rʌn/","跑","They run in the morning.","他们早上跑步。"],
+["jump","/dʒʌmp/","跳","The frog can jump high.","青蛙能跳得很高。"],
+["sing","/sɪŋ/","唱歌","We sing songs together.","我们一起唱歌。"],
+["dance","/dɑːns/","跳舞","She dances very well.","她跳舞跳得很好。"],
+["play","/pleɪ/","玩耍","Children play in the garden.","孩子们在花园里玩耍。"],
+["read","/riːd/","阅读","I read stories before bed.","我睡前读故事。"]
+]},
+{ id:"junior", name:"初中英语", desc:"中考核心词汇打底", color:"linear-gradient(135deg,#2f9df0,#5b3a8a)", words:[
+["ability","/əˈbɪləti/","能力","He has the ability to solve problems.","他有解决问题的能力。"],
+["accept","/əkˈsept/","接受","She accepted my invitation.","她接受了我的邀请。"],
+["achieve","/əˈtʃiːv/","实现；达到","You can achieve your dream with hard work.","努力就能实现梦想。"],
+["advice","/ədˈvaɪs/","建议","My teacher gave me some advice.","老师给了我一些建议。"],
+["afford","/əˈfɔːd/","负担得起","We cannot afford a new car.","我们买不起新车。"],
+["agree","/əˈɡriː/","同意","I agree with your idea.","我同意你的想法。"],
+["allow","/əˈlaʊ/","允许","Smoking is not allowed here.","这里不允许吸烟。"],
+["almost","/ˈɔːlməʊst/","几乎","Dinner is almost ready.","晚饭快好了。"],
+["alone","/əˈləʊn/","独自的","He lives alone in the city.","他独自住在城里。"],
+["although","/ɔːlˈðəʊ/","尽管","Although it rained, we went out.","尽管下雨，我们还是出门了。"],
+["arrive","/əˈraɪv/","到达","The train arrives at noon.","火车中午到达。"],
+["believe","/bɪˈliːv/","相信","I believe you can do it.","我相信你能做到。"],
+["borrow","/ˈbɒrəʊ/","借入","May I borrow your dictionary?","我能借你的词典吗？"],
+["brave","/breɪv/","勇敢的","The brave boy saved the cat.","勇敢的男孩救了那只猫。"],
+["careful","/ˈkeəfl/","小心的","Be careful when you cross the road.","过马路时要小心。"],
+["certain","/ˈsɜːtn/","确定的","I am certain about the answer.","我对答案很确定。"],
+["choose","/tʃuːz/","选择","Choose the answer you like.","选择你喜欢的答案。"],
+["clever","/ˈklevə(r)/","聪明的","The clever girl solved the puzzle.","聪明的女孩解开了谜题。"],
+["collect","/kəˈlekt/","收集","He collects old stamps.","他收集旧邮票。"],
+["comfortable","/ˈkʌmftəbl/","舒服的","This sofa is very comfortable.","这张沙发很舒服。"],
+["decide","/dɪˈsaɪd/","决定","We decided to stay at home.","我们决定待在家里。"],
+["describe","/dɪˈskraɪb/","描述","Can you describe your hometown?","你能描述一下你的家乡吗？"],
+["develop","/dɪˈveləp/","发展","The city develops quickly.","这座城市发展很快。"],
+["different","/ˈdɪfrənt/","不同的","We have different hobbies.","我们有不同的爱好。"],
+["difficult","/ˈdɪfɪkəlt/","困难的","This question is difficult.","这道题很难。"],
+["discover","/dɪˈskʌvə(r)/","发现","Scientists discovered a new star.","科学家发现了一颗新星。"],
+["discuss","/dɪˈskʌs/","讨论","Let us discuss the plan.","让我们讨论一下这个计划。"],
+["environment","/ɪnˈvaɪrənmənt/","环境","We should protect the environment.","我们应该保护环境。"],
+["experience","/ɪkˈspɪəriəns/","经历；经验","Travel gives us rich experience.","旅行给我们丰富的经历。"],
+["explain","/ɪkˈspleɪn/","解释","Please explain the rule again.","请再解释一遍规则。"],
+["famous","/ˈfeɪməs/","著名的","He is a famous singer.","他是一位著名歌手。"],
+["finally","/ˈfaɪnəli/","最后；终于","Finally, we reached the top.","最后我们到达了山顶。"],
+["follow","/ˈfɒləʊ/","跟随；遵循","Follow me, please.","请跟我来。"],
+["foreign","/ˈfɒrən/","外国的","She learns foreign languages.","她学习外语。"],
+["forward","/ˈfɔːwəd/","向前","Please move forward a little.","请向前挪一点。"],
+["happen","/ˈhæpən/","发生","What happened yesterday?","昨天发生了什么？"],
+["healthy","/ˈhelθi/","健康的","Eating vegetables keeps us healthy.","吃蔬菜让我们保持健康。"],
+["important","/ɪmˈpɔːtnt/","重要的","Health is very important.","健康非常重要。"],
+["improve","/ɪmˈpruːv/","提高；改善","Reading can improve your English.","阅读能提高你的英语。"],
+["invite","/ɪnˈvaɪt/","邀请","They invited us to dinner.","他们邀请我们吃晚饭。"],
+["journey","/ˈdʒɜːni/","旅行；旅程","We had a long journey.","我们经历了漫长的旅程。"],
+["knowledge","/ˈnɒlɪdʒ/","知识","Knowledge is power.","知识就是力量。"],
+["language","/ˈlæŋɡwɪdʒ/","语言","English is a useful language.","英语是一门有用的语言。"],
+["lucky","/ˈlʌki/","幸运的","You are a lucky dog.","你真是个幸运儿。"],
+["message","/ˈmesɪdʒ/","信息；消息","I sent her a message.","我给她发了一条信息。"],
+["mistake","/mɪˈsteɪk/","错误","Everyone makes mistakes.","每个人都会犯错。"],
+["modern","/ˈmɒdn/","现代的","This is a modern city.","这是一座现代化的城市。"],
+["necessary","/ˈnesəsəri/","必要的","Sleep is necessary for health.","睡眠对健康是必要的。"]
+]},
+{ id:"high", name:"高中英语", desc:"高考阅读高频词", color:"linear-gradient(135deg,#4ecb71,#1c9a8a)", words:[
+["abandon","/əˈbændən/","放弃；抛弃","They had to abandon the plan.","他们不得不放弃这个计划。"],
+["abstract","/ˈæbstrækt/","抽象的","Love is an abstract idea.","爱是一个抽象的概念。"],
+["accurate","/ˈækjərət/","准确的","The report is accurate.","这份报告很准确。"],
+["acquire","/əˈkwaɪə(r)/","获得；习得","Children acquire language quickly.","孩子们习得语言很快。"],
+["adapt","/əˈdæpt/","适应；改编","We must adapt to the new environment.","我们必须适应新环境。"],
+["adequate","/ˈædɪkwət/","足够的","We have adequate time.","我们有足够的时间。"],
+["advocate","/ˈædvəkeɪt/","提倡；主张","She advocates reading every day.","她提倡每天阅读。"],
+["affect","/əˈfekt/","影响","Weather affects our mood.","天气会影响我们的心情。"],
+["allocate","/ˈæləkeɪt/","分配","Allocate your time wisely.","合理分配你的时间。"],
+["ambition","/æmˈbɪʃn/","雄心；抱负","His ambition is to be a doctor.","他的抱负是成为一名医生。"],
+["analyze","/ˈænəlaɪz/","分析","Analyze the data carefully.","仔细分析这些数据。"],
+["apparent","/əˈpærənt/","明显的","The problem is apparent.","问题很明显。"],
+["approach","/əˈprəʊtʃ/","方法；接近","Try a different approach.","试试不同的方法。"],
+["appropriate","/əˈprəʊpriət/","合适的","Wear appropriate clothes for the party.","穿合适的衣服去参加聚会。"],
+["approve","/əˈpruːv/","批准；赞成","The plan was approved.","计划获批了。"],
+["argument","/ˈɑːɡjumənt/","争论；论点","They had an argument.","他们吵了一架。"],
+["aspect","/ˈæspekt/","方面","Consider every aspect.","考虑各个方面。"],
+["assess","/əˈses/","评估","Assess the risk first.","先评估风险。"],
+["assign","/əˈsaɪn/","分配；指派","The teacher assigned homework.","老师布置了作业。"],
+["assume","/əˈsjuːm/","假设；认为","I assume he is right.","我认为他是对的。"],
+["attempt","/əˈtempt/","尝试","He made an attempt to climb the mountain.","他尝试爬那座山。"],
+["attitude","/ˈætɪtjuːd/","态度","Keep a positive attitude.","保持积极的态度。"],
+["attract","/əˈtrækt/","吸引","The museum attracts many visitors.","博物馆吸引了许多游客。"],
+["available","/əˈveɪləbl/","可获得的；有空的","Tickets are available online.","网上可以买到票。"],
+["average","/ˈævərɪdʒ/","平均的","The average age is twenty.","平均年龄是二十岁。"],
+["aware","/əˈweə(r)/","意识到的","Be aware of the danger.","要意识到危险。"],
+["benefit","/ˈbenɪfɪt/","好处；受益","Exercise benefits our health.","锻炼有益健康。"],
+["capable","/ˈkeɪpəbl/","有能力的","She is capable of leading the team.","她有能力带领团队。"],
+["capture","/ˈkæptʃə(r)/","捕捉；捕获","The photo captured the moment.","照片捕捉了这一瞬间。"],
+["challenge","/ˈtʃælɪndʒ/","挑战","Face the challenge bravely.","勇敢面对挑战。"],
+["circumstance","/ˈsɜːkəmstəns/","情况；环境","Under no circumstance should you give up.","任何情况下都不应放弃。"],
+["clarify","/ˈklærəfaɪ/","阐明；澄清","Please clarify your question.","请阐明你的问题。"],
+["collapse","/kəˈlæps/","倒塌；崩溃","The old bridge collapsed.","旧桥倒塌了。"],
+["combine","/kəmˈbaɪn/","结合；组合","Combine work with rest.","把工作和休息结合起来。"],
+["comment","/ˈkɒment/","评论","He made a comment on the film.","他对这部电影发表了评论。"],
+["commit","/kəˈmɪt/","致力于；承诺","Commit yourself to learning.","致力于学习。"],
+["communicate","/kəˈmjuːnɪkeɪt/","交流；沟通","We communicate by email.","我们通过邮件沟通。"],
+["compare","/kəmˈpeə(r)/","比较","Compare the two prices.","比较这两个价格。"],
+["compete","/kəmˈpiːt/","竞争；比赛","Teams compete for the prize.","各队竞争奖品。"],
+["complex","/ˈkɒmpleks/","复杂的","It is a complex problem.","这是个复杂的问题。"],
+["component","/kəmˈpəʊnənt/","组成部分","Trust is a key component.","信任是关键组成部分。"],
+["concentrate","/ˈkɒnsntreɪt/","集中注意力","Concentrate on your work.","集中注意力工作。"],
+["concept","/ˈkɒnsept/","概念","Explain the concept simply.","简单解释这个概念。"],
+["conclude","/kənˈkluːd/","得出结论","We concluded the meeting early.","我们提前结束了会议。"],
+["conduct","/kənˈdʌkt/","实施；进行","They conducted a survey.","他们做了一项调查。"],
+["confident","/ˈkɒnfɪdənt/","自信的","Be confident in yourself.","对自己要有信心。"],
+["confirm","/kənˈfɜːm/","确认","Please confirm your booking.","请确认你的预订。"],
+["consequence","/ˈkɒnsɪkwəns/","后果；结果","Face the consequence.","面对后果。"],
+["consider","/kənˈsɪdə(r)/","考虑","Consider my suggestion.","考虑一下我的建议。"]
+]},
+{ id:"cet4", name:"大学英语四级", desc:"CET-4 核心词汇", color:"linear-gradient(135deg,#8a5ac8,#ff5d8f)", words:[
+["abolish","/əˈbɒlɪʃ/","废除","The old rule was abolished.","旧规定被废除了。"],
+["absorb","/əbˈzɔːb/","吸收","Plants absorb sunlight.","植物吸收阳光。"],
+["abundant","/əˈbʌndənt/","丰富的；充裕的","The region has abundant rain.","该地区雨水充沛。"],
+["accelerate","/əkˈseləreɪt/","加速","The car accelerated quickly.","汽车迅速加速。"],
+["access","/ˈækses/","通道；访问","Students have access to the library.","学生可以进入图书馆。"],
+["accommodate","/əˈkɒmədeɪt/","容纳；提供住宿","The hotel can accommodate 200 guests.","酒店可容纳200位客人。"],
+["accompany","/əˈkʌmpəni/","陪伴","She accompanied me to the station.","她陪我去车站。"],
+["accomplish","/əˈkʌmplɪʃ/","完成；实现","We accomplished the task on time.","我们按时完成了任务。"],
+["accumulate","/əˈkjuːmjəleɪt/","积累","Accumulate experience step by step.","一步步积累经验。"],
+["acknowledge","/əkˈnɒlɪdʒ/","承认","He acknowledged his mistake.","他承认了错误。"],
+["acquaintance","/əˈkweɪntəns/","熟人；相识","She is an old acquaintance of mine.","她是我的老熟人。"],
+["administration","/ədˌmɪnɪˈstreɪʃn/","管理；行政","School administration is efficient.","学校管理很高效。"],
+["admission","/ədˈmɪʃn/","准许进入；承认","Admission to the museum is free.","博物馆免费入场。"],
+["adopt","/əˈdɒpt/","采用；收养","We adopted a new method.","我们采用了新方法。"],
+["advance","/ədˈvɑːns/","前进；进步","Technology advances fast.","科技进步很快。"],
+["advantage","/ədˈvɑːntɪdʒ/","优势；好处","Reading gives you an advantage.","阅读让你占优势。"],
+["adventure","/ədˈventʃə(r)/","冒险；奇遇","The trip was a great adventure.","这次旅行是一次大冒险。"],
+["affair","/əˈfeə(r)/","事务；事件","Mind your own affairs.","管好你自己的事。"],
+["agency","/ˈeɪdʒənsi/","机构；代理处","Contact the travel agency.","联系旅行社。"],
+["agenda","/əˈdʒendə/","议程","The agenda includes three items.","议程包括三项。"],
+["aggressive","/əˈɡresɪv/","好斗的；积极进取的","The dog became aggressive.","那只狗变得好斗。"],
+["allowance","/əˈlaʊəns/","津贴；零用钱","He gets a monthly allowance.","他每月有零用钱。"],
+["amateur","/ˈæmətə(r)/","业余爱好者","He is an amateur photographer.","他是业余摄影师。"],
+["ambitious","/æmˈbɪʃəs/","有雄心的","She is an ambitious student.","她是个有雄心的学生。"],
+["ancestor","/ˈænsestə(r)/","祖先","Our ancestors lived here.","我们的祖先住在这里。"],
+["announce","/əˈnaʊns/","宣布","They announced the result.","他们宣布了结果。"],
+["annual","/ˈænjuəl/","每年的","The annual meeting is in June.","年会在六月举行。"],
+["anticipate","/ænˈtɪsɪpeɪt/","预料；预期","We anticipate good weather.","我们预计天气晴好。"],
+["anxiety","/æŋˈzaɪəti/","焦虑","Exams cause anxiety.","考试会引起焦虑。"],
+["apologize","/əˈpɒlədʒaɪz/","道歉","He apologized for being late.","他为迟到道歉。"],
+["appeal","/əˈpiːl/","呼吁；吸引力","The idea appeals to young people.","这个想法吸引年轻人。"],
+["application","/ˌæplɪˈkeɪʃn/","申请；应用","Fill in the application form.","填写申请表。"],
+["appoint","/əˈpɔɪnt/","任命；约定","She was appointed manager.","她被任命为经理。"],
+["appreciate","/əˈpriːʃieɪt/","感激；欣赏","I appreciate your help.","我很感激你的帮助。"],
+["approval","/əˈpruːvl/","批准；赞同","The plan won approval.","计划获得了批准。"],
+["argue","/ˈɑːɡjuː/","争论；主张","They argue about money.","他们为钱争吵。"],
+["arise","/əˈraɪz/","出现；产生","Problems may arise.","可能会出现问题。"],
+["arrange","/əˈreɪndʒ/","安排；整理","Arrange a meeting for Friday.","安排周五开会。"],
+["artificial","/ˌɑːtɪˈfɪʃl/","人造的；人工的","Artificial intelligence is developing fast.","人工智能发展很快。"],
+["assist","/əˈsɪst/","帮助；协助","Nurses assist doctors.","护士协助医生。"],
+["associate","/əˈsəʊʃieɪt/","联想；联系","We associate spring with flowers.","我们把春天和花联系起来。"],
+["assure","/əˈʃʊə(r)/","保证；使确信","I assure you it is safe.","我向你保证这是安全的。"],
+["attach","/əˈtætʃ/","附上；系上","Attach the file to the email.","把文件附在邮件上。"],
+["attend","/əˈtend/","出席；参加","He attended the lecture.","他参加了讲座。"],
+["authority","/ɔːˈθɒrəti/","权威；当局","The authority approved the project.","当局批准了该项目。"],
+["award","/əˈwɔːd/","奖项；授予","She won an award.","她获得了一个奖项。"],
+["balance","/ˈbæləns/","平衡；余额","Keep a balance between work and life.","保持工作与生活的平衡。"],
+["barrier","/ˈbæriə(r)/","障碍；屏障","Language can be a barrier.","语言可能成为障碍。"]
+]},
+{ id:"n5", name:"日语 JLPT N5", desc:"入门必备基础词", color:"linear-gradient(135deg,#ff8a5c,#e63950)", words:[
+["私","わたし","我","私は学生です。","我是学生。"],
+["あなた","あなた","你","あなたは先生ですか。","你是老师吗？"],
+["学校","がっこう","学校","学校は駅の近くです。","学校在车站附近。"],
+["先生","せんせい","老师","先生は優しいです。","老师很和蔼。"],
+["学生","がくせい","学生","彼は学生です。","他是学生。"],
+["友達","ともだち","朋友","友達と映画を見ます。","和朋友看电影。"],
+["家族","かぞく","家人；家庭","家族は四人です。","我家有四口人。"],
+["今日","きょう","今天","今日は暑いです。","今天很热。"],
+["明日","あした","明天","明日雨が降ります。","明天会下雨。"],
+["昨日","きのう","昨天","昨日映画を見ました。","昨天看了电影。"],
+["朝","あさ","早上","朝早く起きます。","早上早起。"],
+["夜","よる","夜晚","夜は静かです。","夜晚很安静。"],
+["水","みず","水","水を飲みます。","喝水。"],
+["ご飯","ごはん","饭；餐","ご飯を食べます。","吃饭。"],
+["本","ほん","书","本を読みます。","读书。"],
+["車","くるま","汽车","車で行きます。","坐车去。"],
+["電車","でんしゃ","电车；火车","電車は速いです。","电车很快。"],
+["駅","えき","车站","駅はあそこです。","车站在那边。"],
+["店","みせ","商店","店でパンを買います。","在商店买面包。"],
+["天気","てんき","天气","今日はいい天気です。","今天天气很好。"],
+["雨","あめ","雨","雨が降っています。","正在下雨。"],
+["雪","ゆき","雪","雪が降りました。","下雪了。"],
+["山","やま","山","山に登ります。","爬山。"],
+["川","かわ","河流","川で魚を釣ります。","在河里钓鱼。"],
+["海","うみ","海","海で泳ぎます。","在海里游泳。"],
+["花","はな","花","花が咲きました。","花开了。"],
+["犬","いぬ","狗","犬が走っています。","狗在跑。"],
+["猫","ねこ","猫","猫はかわいいです。","猫很可爱。"],
+["鳥","とり","鸟","鳥が空を飛びます。","鸟在天上飞。"],
+["魚","さかな","鱼","魚を食べます。","吃鱼。"],
+["大きい","おおきい","大的","大きい家ですね。","好大的房子啊。"],
+["小さい","ちいさい","小的","小さい猫です。","是一只小猫。"],
+["新しい","あたらしい","新的","新しい本を買いました。","买了新书。"],
+["古い","ふるい","旧的；古老的","古い町です。","是座古老的城镇。"],
+["高い","たかい","高的；贵的","この本は高いです。","这本书很贵。"],
+["安い","やすい","便宜的","この店は安いです。","这家店很便宜。"],
+["早い","はやい","早的；快的","電車は早いです。","电车很快。"],
+["遅い","おそい","慢的；晚的","バスは遅いです。","公交车很慢。"],
+["行く","いく","去","学校へ行きます。","去学校。"],
+["来る","くる","来","友達が来ます。","朋友要来。"],
+["食べる","たべる","吃","朝ご飯を食べます。","吃早饭。"],
+["飲む","のむ","喝","お茶を飲みます。","喝茶。"],
+["見る","みる","看","テレビを見ます。","看电视。"],
+["聞く","きく","听；问","音楽を聞きます。","听音乐。"],
+["話す","はなす","说话；谈","日本語を話します。","说日语。"],
+["読む","よむ","读","新聞を読みます。","读报纸。"],
+["書く","かく","写","手紙を書きます。","写信。"],
+["買う","かう","买","靴を買います。","买鞋。"]
+]},
+{ id:"n4", name:"日语 JLPT N4", desc:"日常进阶词汇", color:"linear-gradient(135deg,#f06292,#8a5ac8)", words:[
+["会議","かいぎ","会议","会議は三時からです。","会议三点开始。"],
+["仕事","しごと","工作","仕事が忙しいです。","工作很忙。"],
+["会社","かいしゃ","公司","会社は駅の前です。","公司在车站前面。"],
+["病院","びょういん","医院","病院へ行きます。","去医院。"],
+["薬","くすり","药","薬を飲んでください。","请吃药。"],
+["体","からだ","身体","体を大切にしてください。","请保重身体。"],
+["頭","あたま","头；头脑","頭が痛いです。","头疼。"],
+["言葉","ことば","词语；语言","新しい言葉を覚えます。","记新单词。"],
+["問題","もんだい","问题；题目","この問題は難しいです。","这道题很难。"],
+["答え","こたえ","答案；回答","答えを書いてください。","请写下答案。"],
+["意味","いみ","意思；意义","この言葉の意味は何ですか。","这个词是什么意思？"],
+["方法","ほうほう","方法","いい方法があります。","有个好方法。"],
+["旅行","りょこう","旅行","来月旅行します。","下个月去旅行。"],
+["飛行機","ひこうき","飞机","飛行機で大阪へ行きます。","坐飞机去大阪。"],
+["自転車","じてんしゃ","自行车","自転車で学校へ行きます。","骑自行车去学校。"],
+["部屋","へや","房间","部屋は明るいです。","房间很明亮。"],
+["台所","だいどころ","厨房","台所で料理します。","在厨房做饭。"],
+["冷蔵庫","れいぞうこ","冰箱","冷蔵庫に牛乳があります。","冰箱里有牛奶。"],
+["洗濯","せんたく","洗衣服","洗濯をします。","洗衣服。"],
+["掃除","そうじ","打扫","部屋を掃除します。","打扫房间。"],
+["料理","りょうり","料理；做饭","日本料理が好きです。","我喜欢日本料理。"],
+["音楽","おんがく","音乐","音楽を聞くのが好きです。","我喜欢听音乐。"],
+["映画","えいが","电影","映画を見に行きましょう。","去看电影吧。"],
+["写真","しゃしん","照片","写真を撮ります。","拍照。"],
+["手紙","てがみ","信","母に手紙を書きました。","给妈妈写了信。"],
+["電話","でんわ","电话","電話をかけます。","打电话。"],
+["便利","べんり","方便的","この町は便利です。","这个城镇很方便。"],
+["安全","あんぜん","安全的","ここは安全です。","这里很安全。"],
+["危険","きけん","危险的","ここは危険です。","这里很危险。"],
+["簡単","かんたん","简单的","簡単な問題です。","是道简单的题。"],
+["難しい","むずかしい","难的","日本語は難しいです。","日语很难。"],
+["忙しい","いそがしい","忙的","今日は忙しいです。","今天很忙。"],
+["楽しい","たのしい","快乐的；有趣的","旅行は楽しかったです。","旅行很愉快。"],
+["嬉しい","うれしい","高兴的","会えて嬉しいです。","见到你很高兴。"],
+["悲しい","かなしい","悲伤的","悲しい映画でした。","是部悲伤的电影。"],
+["暑い","あつい","（天气）热的","夏は暑いです。","夏天很热。"],
+["寒い","さむい","（天气）冷的","冬は寒いです。","冬天很冷。"],
+["暖かい","あたたかい","温暖的","春は暖かいです。","春天很温暖。"],
+["涼しい","すずしい","凉爽的","秋は涼しいです。","秋天很凉爽。"],
+["始める","はじめる","开始","勉強を始めます。","开始学习。"],
+["終わる","おわる","结束","授業が終わりました。","课程结束了。"],
+["教える","おしえる","教；告诉","日本語を教えます。","教日语。"],
+["習う","ならう","学习（技能）","ピアノを習っています。","在学钢琴。"],
+["忘れる","わすれる","忘记","宿題を忘れました。","忘带作业了。"],
+["覚える","おぼえる","记住；学会","単語を覚えます。","记单词。"],
+["探す","さがす","寻找","鍵を探しています。","在找钥匙。"],
+["運ぶ","はこぶ","搬运","荷物を運びます。","搬行李。"]
+]}
+];
+
+/* ============ 存档 ============ */
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+let settings  = LS.get("wr_settings", { newWords:8, questions:12 });
+let progress  = LS.get("wr_progress", {});   // {bookId:{word:{seen,correct,wrong,last,mastered}}}
+let coins     = LS.get("wr_coins", 0);
+let curChar   = LS.get("wr_char", 0);
+let unlocked2 = LS.get("wr_unlocked2", false);
+const CHAR2_COST = 200;
+
+function saveAll(){
+  LS.set("wr_settings", settings); LS.set("wr_progress", progress);
+  LS.set("wr_coins", coins); LS.set("wr_char", curChar); LS.set("wr_unlocked2", unlocked2);
+}
+function wordStat(bookId, word){
+  if(!progress[bookId]) progress[bookId] = {};
+  if(!progress[bookId][word]) progress[bookId][word] = {seen:0, correct:0, wrong:0, last:0, mastered:false};
+  return progress[bookId][word];
+}
+function shuffle(a){ a = a.slice(); for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+function $(id){ return document.getElementById(id); }
+function showScreen(name){
+  ["home","learn","battle","result"].forEach(s => $("screen-"+s).classList.toggle("hidden", s!==name));
+  window.scrollTo(0,0);
+}
+
+/* ============ 角色与怪物（SVG 手绘）============ */
+const CHARACTERS = [
+  { name:"小勇者", desc:"圆脸剑士，斩怪小能手", body:"#ff8a5c", suit:"#2f9df0", hair:"#5b3a29", hat:null },
+  { name:"橙子骑士", desc:"头顶橙子叶，元气满满", body:"#ffb347", suit:"#4ecb71", hair:"#e8930c", hat:"leaf" }
+];
+function heroSVG(ch){
+  const leaf = ch.hat==="leaf"
+    ? '<path d="M64 14 Q86 -6 104 6 Q90 26 66 22 Z" fill="#4ecb71"/><path d="M66 20 Q86 8 102 7" stroke="#2f9a4d" stroke-width="3" fill="none"/>'
+    : '<path d="M30 34 Q64 2 98 34 L92 22 Q64 8 36 22 Z" fill="'+ch.hair+'"/>';
+  return '<svg viewBox="0 0 128 150">'
+    + '<ellipse cx="64" cy="142" rx="34" ry="7" fill="rgba(0,0,0,.18)"/>'
+    + '<rect x="44" y="104" width="15" height="32" rx="7" fill="#3a4a7a"/><rect x="69" y="104" width="15" height="32" rx="7" fill="#3a4a7a"/>'
+    + '<ellipse cx="49" cy="138" rx="13" ry="6" fill="#8a4a2f"/><ellipse cx="79" cy="138" rx="13" ry="6" fill="#8a4a2f"/>'
+    + '<rect x="34" y="66" width="60" height="48" rx="20" fill="'+ch.suit+'"/>'
+    + '<rect x="34" y="92" width="60" height="10" fill="#ffd93d"/>'
+    + '<circle cx="64" cy="97" r="7" fill="#ff5d8f"/>'
+    + '<rect x="18" y="70" width="15" height="34" rx="7" fill="'+ch.suit+'" transform="rotate(14 25 74)"/>'
+    + '<rect x="94" y="62" width="15" height="34" rx="7" fill="'+ch.suit+'" transform="rotate(-38 101 66)"/>'
+    + '<g transform="rotate(-38 108 66)"><rect x="104" y="18" width="8" height="42" rx="4" fill="#dfe9f5"/><path d="M104 18 L108 4 L112 18 Z" fill="#dfe9f5"/><rect x="98" y="58" width="20" height="7" rx="3" fill="#ffd93d"/><rect x="105" y="65" width="6" height="13" rx="3" fill="#8a4a2f"/></g>'
+    + '<circle cx="64" cy="42" r="32" fill="#ffe3c9"/>'
+    + leaf
+    + '<circle cx="52" cy="44" r="5" fill="#2b2135"/><circle cx="76" cy="44" r="5" fill="#2b2135"/>'
+    + '<circle cx="54" cy="42" r="1.8" fill="#fff"/><circle cx="78" cy="42" r="1.8" fill="#fff"/>'
+    + '<ellipse cx="42" cy="55" rx="7" ry="4.5" fill="#ffb3c9"/><ellipse cx="86" cy="55" rx="7" ry="4.5" fill="#ffb3c9"/>'
+    + '<path d="M56 56 Q64 63 72 56" stroke="#b8542f" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+    + '</svg>';
+}
+const MONSTERS = [
+  { name:"史莱姆", color:"#7ed957", dark:"#4aa832", horn:false },
+  { name:"紫薯怪", color:"#b388ff", dark:"#7a4fd0", horn:true },
+  { name:"蓝莓怪", color:"#5ec8ff", dark:"#2f7fc9", horn:false },
+  { name:"辣椒怪", color:"#ff6b6b", dark:"#d63d3d", horn:true },
+  { name:"南瓜怪", color:"#ffa53d", dark:"#d97706", horn:false }
+];
+function monsterSVG(m){
+  const horns = m.horn
+    ? '<path d="M34 30 Q26 6 44 12 Q40 26 44 34 Z" fill="#fff3c9"/><path d="M94 30 Q102 6 84 12 Q88 26 84 34 Z" fill="#fff3c9"/>'
+    : '<circle cx="64" cy="16" r="9" fill="'+m.dark+'"/><rect x="61" y="20" width="6" height="14" fill="'+m.dark+'"/>';
+  return '<svg viewBox="0 0 128 150">'
+    + '<ellipse cx="64" cy="142" rx="36" ry="7" fill="rgba(0,0,0,.18)"/>'
+    + horns
+    + '<path d="M22 132 Q14 62 64 34 Q114 62 106 132 Q84 120 64 132 Q44 120 22 132 Z" fill="'+m.color+'"/>'
+    + '<ellipse cx="44" cy="96" rx="16" ry="22" fill="rgba(255,255,255,.35)"/>'
+    + '<circle cx="47" cy="72" r="11" fill="#fff"/><circle cx="81" cy="72" r="11" fill="#fff"/>'
+    + '<circle cx="49" cy="74" r="5.5" fill="#2b2135"/><circle cx="79" cy="74" r="5.5" fill="#2b2135"/>'
+    + '<circle cx="51" cy="71" r="2" fill="#fff"/><circle cx="81" cy="71" r="2" fill="#fff"/>'
+    + '<path d="M46 98 Q64 110 82 98 L76 108 L68 100 L60 108 L52 100 Z" fill="#7a2f4d"/>'
+    + '<ellipse cx="32" cy="90" rx="8" ry="5" fill="rgba(255,120,160,.55)"/><ellipse cx="96" cy="90" rx="8" ry="5" fill="rgba(255,120,160,.55)"/>'
+    + '</svg>';
+}
+function bossSVG(){
+  return '<svg viewBox="0 0 128 150">'
+    + '<ellipse cx="64" cy="144" rx="44" ry="7" fill="rgba(0,0,0,.25)"/>'
+    + '<path d="M40 34 Q30 8 52 14 Q48 30 54 38 Z" fill="#ffd93d"/><path d="M88 34 Q98 8 76 14 Q80 30 74 38 Z" fill="#ffd93d"/>'
+    + '<rect x="14" y="44" width="100" height="16" rx="8" fill="#8a4a2f"/>'
+    + '<path d="M20 58 L108 58 L100 128 Q64 142 28 128 Z" fill="#5a5a72"/>'
+    + '<path d="M20 58 L108 58 L105 84 L23 84 Z" fill="#ff8a3d"/>'
+    + '<circle cx="40" cy="70" r="6" fill="#ffd93d"/><circle cx="64" cy="66" r="7" fill="#ff5d8f"/><circle cx="88" cy="70" r="6" fill="#4ecb71"/>'
+    + '<circle cx="47" cy="102" r="10" fill="#fff"/><circle cx="81" cy="102" r="10" fill="#fff"/>'
+    + '<circle cx="49" cy="104" r="5" fill="#2b2135"/><circle cx="79" cy="104" r="5" fill="#2b2135"/>'
+    + '<path d="M48 124 Q64 114 80 124" stroke="#2b2135" stroke-width="4" fill="none" stroke-linecap="round"/>'
+    + '<rect x="2" y="66" width="14" height="30" rx="7" fill="#5a5a72" transform="rotate(24 9 70)"/>'
+    + '<rect x="112" y="66" width="14" height="30" rx="7" fill="#5a5a72" transform="rotate(-24 119 70)"/>'
+    + '</svg>';
+}
+
+/* ============ 首页 ============ */
+function bookProgress(book){
+  let learned = 0, mastered = 0;
+  book.words.forEach(w => {
+    const s = progress[book.id] && progress[book.id][w[0]];
+    if(s && s.seen > 0) learned++;
+    if(s && s.mastered) mastered++;
+  });
+  return { learned, mastered, total: book.words.length };
+}
+function renderHome(){
+  $("coinCount").textContent = coins;
+  let totalLearned = 0;
+  $("bookList").innerHTML = BOOKS.map(b => {
+    const p = bookProgress(b); totalLearned += p.learned;
+    const pct = Math.round(p.learned / p.total * 100);
+    return '<button class="book" data-book="'+b.id+'" style="background:'+b.color+'">'
+      + '<div class="bname">'+b.name+'</div><div class="bdesc">'+b.desc+'</div>'
+      + '<div class="bprog"><i style="width:'+pct+'%"></i></div>'
+      + '<div class="bcount">已学 '+p.learned+' / '+p.total+' 词 · 已掌握 '+p.mastered+'</div></button>';
+  }).join("");
+  $("learnedCount").textContent = totalLearned;
+  document.querySelectorAll("[data-book]").forEach(el =>
+    el.addEventListener("click", () => startSession(el.getAttribute("data-book"))));
+  $("charList").innerHTML = CHARACTERS.map((c, i) => {
+    const locked = i === 1 && !unlocked2;
+    let btn;
+    if(locked) btn = '<button class="btn" data-unlock '+(coins < CHAR2_COST ? "disabled" : "")+'>🪙 '+CHAR2_COST+' 解锁</button>';
+    else if(curChar === i) btn = '<button class="btn pink" disabled>出战中 ✓</button>';
+    else btn = '<button class="btn blue" data-char="'+i+'">选它出战</button>';
+    return '<div class="charcard'+(curChar===i ? " sel" : "")+'">'
+      + '<div style="width:92px;height:108px;margin:0 auto">'+heroSVG(c)+'</div>'
+      + '<div class="cname">'+c.name+'</div><div class="cdesc">'+c.desc+'</div>'+btn+'</div>';
+  }).join("");
+  document.querySelectorAll("[data-char]").forEach(el =>
+    el.addEventListener("click", () => { curChar = +el.getAttribute("data-char"); saveAll(); renderHome(); }));
+  const ub = document.querySelector("[data-unlock]");
+  if(ub) ub.addEventListener("click", () => {
+    if(coins >= CHAR2_COST){ coins -= CHAR2_COST; unlocked2 = true; curChar = 1; saveAll(); renderHome(); }
+  });
+  $("setNewWords").value = String(settings.newWords);
+  $("setQuestions").value = String(settings.questions);
+}
+$("setNewWords").addEventListener("change", e => { settings.newWords = +e.target.value; saveAll(); });
+$("setQuestions").addEventListener("change", e => { settings.questions = +e.target.value; saveAll(); });
+document.querySelectorAll("[data-home]").forEach(el =>
+  el.addEventListener("click", () => { stopTimer(); renderHome(); showScreen("home"); }));
+$("reviewBtn").addEventListener("click", startReview);
+
+/* ============ 一局游戏状态 ============ */
+let G = null;
+const QUESTION_TIME = 10000; // 每题 10 秒
+
+function pickSessionWords(book){
+  const unmastered = book.words.filter(w => !(progress[book.id] && progress[book.id][w[0]] && progress[book.id][w[0]].mastered));
+  const fresh = shuffle(unmastered.filter(w => !(progress[book.id] && progress[book.id][w[0]] && progress[book.id][w[0]].seen > 0)));
+  const seen  = unmastered.filter(w => progress[book.id] && progress[book.id][w[0]] && progress[book.id][w[0]].seen > 0)
+    .sort((a,b) => {
+      const sa = progress[book.id][a[0]], sb = progress[book.id][b[0]];
+      return (sb.wrong - sa.wrong) || (sa.last - sb.last);
+    });
+  return fresh.concat(seen).slice(0, settings.newWords);
+}
+function startSession(bookId){
+  const book = BOOKS.find(b => b.id === bookId);
+  const words = pickSessionWords(book);
+  if(!words.length){ alert("这本词书的词都已掌握啦，去复习模式或换一本吧！"); return; }
+  G = newGame(book, words, false);
+  G.learnIdx = 0;
+  showScreen("learn");
+  renderLearn();
+}
+function startReview(){
+  // 间隔复习简化版：错误多、上次答题越久的词越靠前
+  const pool = [];
+  BOOKS.forEach(book => book.words.forEach(w => {
+    const s = progress[book.id] && progress[book.id][w[0]];
+    if(s && s.seen > 0 && !s.mastered) pool.push({ book, word:w, stat:s });
+  }));
+  if(!pool.length){ alert("还没有学过的词，先选一本词书学几个新词吧！"); return; }
+  const now = Date.now();
+  pool.sort((a,b) => {
+    const score = x => x.stat.wrong * 3 + Math.min(30, (now - x.stat.last) / 3600000) - x.stat.correct;
+    return score(b) - score(a);
+  });
+  const picked = pool.slice(0, Math.max(settings.newWords, 5));
+  // 复习以出现最多的词书作为干扰项来源，题目逐词带自己的词书
+  const mainBook = picked[0].book;
+  G = newGame(mainBook, picked.map(p => p.word), true);
+  G.wordBook = {}; picked.forEach(p => { G.wordBook[p.word[0]] = p.book; });
+  beginBattle();
+}
+function newGame(book, words, isReview){
+  return {
+    book, words, isReview,
+    heroHp:100, heroMax:100, combo:0, maxCombo:0, score:0, coinsEarned:0,
+    answered:0, correctCount:0, wrongWords:[], startTime:Date.now(),
+    phase:"normal", qIndex:0, totalQ:settings.questions,
+    monster:null, monsterHp:0, monsterMax:0, monsterIdx:0,
+    shield:0, retestQueue:[], current:null, locked:false, timerId:null, deadline:0,
+    wordBook:{}
+  };
+}
+
+/* ============ 学习模式 ============ */
+function renderLearn(){
+  const w = G.words[G.learnIdx];
+  $("learnProgress").textContent = "📖 学习新词 " + (G.learnIdx+1) + " / " + G.words.length + "（" + G.book.name + "）";
+  $("learnDots").innerHTML = G.words.map((_,i) =>
+    '<i class="'+(i < G.learnIdx ? "done" : i === G.learnIdx ? "on" : "")+'"></i>').join("");
+  $("learnWord").textContent = w[0];
+  $("learnPhon").textContent = w[1];
+  $("learnMeaning").textContent = w[2];
+  $("learnExample").textContent = w[3];
+  $("learnExampleCn").textContent = w[4];
+  $("rememberBtn").textContent = G.learnIdx === G.words.length-1 ? "记住了，开始战斗 ⚔️" : "记住了，下一个 ➜";
+}
+function learnNext(mastered){
+  const w = G.words[G.learnIdx];
+  const s = wordStat(G.book.id, w[0]);
+  s.seen++; s.last = Date.now();
+  if(mastered) s.mastered = true;
+  saveAll();
+  if(mastered) G.words.splice(G.learnIdx, 1);
+  else G.learnIdx++;
+  if(G.learnIdx >= G.words.length){
+    if(!G.words.length){ alert("这些词都已掌握，直接回首页啦！"); renderHome(); showScreen("home"); return; }
+    beginBattle();
+  } else renderLearn();
+}
+$("rememberBtn").addEventListener("click", () => learnNext(false));
+$("masteredBtn").addEventListener("click", () => learnNext(true));
+
+/* ============ 战斗 ============ */
+function beginBattle(){
+  showScreen("battle");
+  $("heroWrap").innerHTML = '<div class="bob">' + heroSVG(CHARACTERS[curChar]) + '</div>';
+  $("heroName").textContent = CHARACTERS[curChar].name;
+  $("scene").classList.remove("boss-scene");
+  G.phase = "normal"; G.qIndex = 0; G.monsterIdx = 0;
+  spawnMonster();
+  nextQuestion();
+}
+function spawnMonster(){
+  const m = MONSTERS[G.monsterIdx % MONSTERS.length];
+  G.monster = m; G.monsterMax = 100; G.monsterHp = 100;
+  $("monsterName").textContent = m.name;
+  $("shieldRow").textContent = "";
+  const wrap = $("monsterWrap");
+  wrap.innerHTML = '<div class="bob">' + monsterSVG(m) + '</div>';
+  wrap.classList.remove("die"); void wrap.offsetWidth; wrap.classList.add("enter");
+  updateHud();
+}
+function spawnBoss(){
+  G.phase = "boss";
+  G.shield = 6;
+  G.monster = { name:"汤锅王" }; G.monsterMax = G.shield; G.monsterHp = G.shield;
+  $("scene").classList.add("boss-scene");
+  $("monsterName").textContent = "汤锅王 👑";
+  const wrap = $("monsterWrap");
+  wrap.innerHTML = '<div class="bob">' + bossSVG() + '</div>';
+  wrap.classList.remove("die"); void wrap.offsetWidth; wrap.classList.add("enter");
+  updateHud();
+}
+function updateHud(){
+  $("heroHpFill").style.width = Math.max(0, G.heroHp / G.heroMax * 100) + "%";
+  $("heroHpNum").textContent = Math.max(0, G.heroHp) + "/" + G.heroMax;
+  $("monsterHpFill").style.width = Math.max(0, G.monsterHp / G.monsterMax * 100) + "%";
+  $("monsterHpNum").textContent = G.phase === "boss"
+    ? "护盾 " + G.shield + " 层" : Math.max(0, G.monsterHp) + "/" + G.monsterMax;
+  $("comboBox").textContent = G.combo >= 2 ? "🔥 " + G.combo + " 连击！" : "";
+  if(G.phase === "boss")
+    $("shieldRow").textContent = "🛡️".repeat(G.shield) + "💥".repeat(6 - G.shield);
+}
+function phaseLabel(){
+  if(G.phase === "normal") return "⚔️ 战斗中 · 第 " + (G.qIndex+1) + " / " + G.totalQ + " 题";
+  if(G.phase === "retest") return "📝 错词重考 · 还剩 " + G.retestQueue.length + " 个，答对才能挑战 Boss！";
+  return "👑 Boss 战 · 打碎汤锅王的全部护盾！";
+}
+function pickQuestionWord(){
+  if(G.phase === "retest") return G.retestQueue[0];
+  return G.words[Math.floor(Math.random() * G.words.length)];
+}
+function nextQuestion(){
+  if(G.heroHp <= 0) return finishGame(false);
+  $("phaseBanner").textContent =
+    G.phase === "boss" ? "👑 Boss 战：汤锅王来了！" :
+    G.phase === "retest" ? "📝 错词重考时间" : (G.isReview ? "🔁 复习战斗" : "⚔️ 单词大作战");
+  $("battleProgress").textContent = phaseLabel();
+  const word = pickQuestionWord();
+  const book = G.wordBook[word[0]] || G.book;
+  const distractors = shuffle(book.words.filter(w => w[2] !== word[2])).slice(0,3).map(w => w[2]);
+  const options = shuffle([word[2]].concat(distractors));
+  G.current = { word, book, answer: word[2] };
+  G.locked = false;
+  $("qWord").textContent = word[0];
+  $("qPhon").textContent = word[1];
+  $("feedback").textContent = ""; $("feedback").className = "feedback";
+  $("options").innerHTML = options.map((o,i) =>
+    '<button class="opt" data-opt="'+i+'"><span class="key">'+(i+1)+'</span>'+o+'</button>').join("");
+  document.querySelectorAll("[data-opt]").forEach((el,i) =>
+    el.addEventListener("click", () => answer(options[i], el)));
+  startTimer();
+}
+function startTimer(){
+  stopTimer();
+  G.deadline = Date.now() + QUESTION_TIME;
+  const fill = $("timerFill");
+  fill.style.width = "100%"; fill.classList.remove("low");
+  G.timerId = setInterval(() => {
+    const left = G.deadline - Date.now();
+    const pct = Math.max(0, left / QUESTION_TIME * 100);
+    fill.style.width = pct + "%";
+    fill.classList.toggle("low", pct < 30);
+    if(left <= 0){ stopTimer(); answer(null, null); }
+  }, 50);
+}
+function stopTimer(){ if(G && G.timerId){ clearInterval(G.timerId); G.timerId = null; } }
+document.addEventListener("keydown", e => {
+  if(!G || G.locked || $("screen-battle").classList.contains("hidden")) return;
+  const n = parseInt(e.key, 10);
+  if(n >= 1 && n <= 4){
+    const btns = document.querySelectorAll("[data-opt]");
+    if(btns[n-1]) btns[n-1].click();
+  }
+});
+function floatText(text, side, cls){
+  const el = document.createElement("div");
+  el.className = "dmg" + (cls ? " " + cls : "");
+  el.textContent = text;
+  el.style.top = "56px";
+  if(side === "monster") el.style.right = "9%"; else el.style.left = "9%";
+  $("scene").appendChild(el);
+  setTimeout(() => el.remove(), 950);
+}
+function slashFx(){
+  const el = document.createElement("div");
+  el.className = "slash"; el.style.right = "7%"; el.style.top = "70px";
+  el.innerHTML = '<svg viewBox="0 0 90 90"><path d="M12 78 Q45 20 80 10 Q52 44 26 84 Z" fill="#fff" opacity=".92"/><path d="M20 80 Q50 30 78 16" stroke="#ffd93d" stroke-width="6" fill="none" stroke-linecap="round"/></svg>';
+  $("scene").appendChild(el);
+  setTimeout(() => el.remove(), 340);
+}
+function animateOnce(id, cls){
+  const el = $(id);
+  el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), 650);
+}
+function answer(chosen, btn){
+  if(!G || G.locked) return;
+  G.locked = true;
+  stopTimer();
+  const leftMs = Math.max(0, G.deadline - Date.now());
+  const word = G.current.word, book = G.current.book;
+  const stat = wordStat(book.id, word[0]);
+  stat.seen++; stat.last = Date.now();
+  const correct = chosen === G.current.answer;
+  document.querySelectorAll("[data-opt]").forEach(el => {
+    el.disabled = true;
+    const text = el.textContent.replace(/^[1-4]/, "");
+    if(text === G.current.answer) el.classList.add("correct");
+    else if(el === btn) el.classList.add("wrong");
+  });
+  const fb = $("feedback");
+  if(correct){
+    stat.correct++;
+    G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo);
+    if(G.phase !== "retest") G.correctCount++;
+    const speedBonus = Math.round(leftMs / QUESTION_TIME * 60);
+    const dmg = 55 + speedBonus + Math.min(30, (G.combo-1) * 5);
+    const gain = 5 + Math.floor(G.combo / 3);
+    coins += gain; G.coinsEarned += gain;
+    G.score += 100 + speedBonus * 2 + G.combo * 10;
+    animateOnce("heroWrap", "lunge");
+    setTimeout(() => { slashFx(); animateOnce("monsterWrap", "shake"); $("monsterWrap").classList.add("flash");
+      setTimeout(() => $("monsterWrap").classList.remove("flash"), 180); }, 170);
+    if(G.phase === "boss"){
+      G.shield--; G.monsterHp = G.shield;
+      floatText("💥 护盾碎裂！", "monster");
+      fb.textContent = "✅ 答对了！打碎一层护盾，还剩 " + G.shield + " 层";
+    } else {
+      G.monsterHp -= dmg;
+      floatText("-" + dmg, "monster");
+      fb.textContent = "✅ 答对了！" + word[0] + " = " + word[2] + "（伤害 " + dmg + (speedBonus >= 40 ? "，手速惊人⚡" : "") + "）";
+      if(G.monsterHp <= 0){
+        G.score += 150;
+        setTimeout(() => { $("monsterWrap").classList.add("die"); floatText("🎉 击倒！+150", "monster", "heal"); }, 300);
+      }
+    }
+    fb.className = "feedback good";
+    $("comboBox").classList.remove("pop"); void $("comboBox").offsetWidth; $("comboBox").classList.add("pop");
+    if(G.phase === "retest") G.retestQueue.shift();
+  } else {
+    stat.wrong++;
+    G.combo = 0;
+    const dmg = G.phase === "boss" ? 16 : 12;
+    G.heroHp -= dmg;
+    animateOnce("monsterWrap", "mlunge");
+    setTimeout(() => { animateOnce("heroWrap", "shake"); $("heroWrap").classList.add("flash");
+      setTimeout(() => $("heroWrap").classList.remove("flash"), 180); }, 170);
+    floatText("-" + dmg, "hero");
+    if(!G.wrongWords.some(w => w[0] === word[0])) G.wrongWords.push(word);
+    if(G.phase === "retest"){ G.retestQueue.push(G.retestQueue.shift()); }
+    fb.textContent = (chosen === null ? "⏰ 超时啦！" : "❌ 答错了！") + word[0] + " 的意思是「" + word[2] + "」，怪物反击 -" + dmg + " HP";
+    fb.className = "feedback bad";
+  }
+  if(G.phase === "normal" || G.phase === "boss") G.answered++;
+  saveAll(); updateHud();
+  setTimeout(advance, 1150);
+}
+function advance(){
+  if(!G) return;
+  if(G.heroHp <= 0) return finishGame(false);
+  if(G.phase === "normal"){
+    G.qIndex++;
+    if(G.monsterHp <= 0){ G.monsterIdx++; spawnMonster(); }
+    if(G.qIndex >= G.totalQ){
+      const wrong = G.wrongWords.slice();
+      if(wrong.length){
+        G.phase = "retest"; G.retestQueue = wrong;
+        $("phaseBanner").textContent = "📝 错词重考：全部答对才能挑战 Boss！";
+        // 重考前回一点血，避免太残酷
+        G.heroHp = Math.min(G.heroMax, G.heroHp + 20);
+        floatText("+20 HP", "hero", "heal"); updateHud();
+      } else {
+        spawnBoss();
+      }
+    }
+    return nextQuestion();
+  }
+  if(G.phase === "retest"){
+    if(!G.retestQueue.length){
+      G.heroHp = Math.min(G.heroMax, G.heroHp + 20);
+      spawnBoss(); updateHud();
+    }
+    return nextQuestion();
+  }
+  // boss
+  if(G.shield <= 0){
+    $("monsterWrap").classList.add("die");
+    G.score += 500; coins += 30; G.coinsEarned += 30; saveAll();
+    return setTimeout(() => finishGame(true), 700);
+  }
+  nextQuestion();
+}
+function finishGame(won){
+  stopTimer();
+  const secs = Math.round((Date.now() - G.startTime) / 1000);
+  const acc = G.answered ? Math.round(G.correctCount / G.answered * 100) : 0;
+  let grade;
+  if(!won) grade = "C";
+  else if(acc >= 95 && G.heroHp >= 50) grade = "S";
+  else if(acc >= 85) grade = "A";
+  else if(acc >= 70) grade = "B";
+  else grade = "C";
+  $("resultTitle").textContent = won
+    ? (G.isReview ? "🎉 复习完成，汤锅王被打败啦！" : "🎉 胜利！汤锅王被打败啦！")
+    : "💫 勇者倒下了……错词已记下，复习后再战！";
+  $("resultGrade").textContent = grade;
+  $("stScore").textContent = G.score;
+  $("stAcc").textContent = acc + "%";
+  $("stTime").textContent = secs >= 60 ? Math.floor(secs/60) + "分" + (secs%60) + "秒" : secs + "秒";
+  $("stCombo").textContent = G.maxCombo + " 连击";
+  $("stCoins").textContent = "+" + G.coinsEarned;
+  const wb = $("wrongBox");
+  if(G.wrongWords.length){
+    wb.classList.remove("hidden");
+    $("wrongList").innerHTML = G.wrongWords.map(w =>
+      "<li><b>" + w[0] + "</b> " + w[1] + " — " + w[2] + "<br><span style='color:#8a76b8'>" + w[3] + "（" + w[4] + "）</span></li>").join("");
+  } else wb.classList.add("hidden");
+  saveAll();
+  showScreen("result");
+}
+$("againBtn").addEventListener("click", () => {
+  if(G && G.isReview) startReview();
+  else if(G) startSession(G.book.id);
+  else { renderHome(); showScreen("home"); }
+});
+
+renderHome();
+showScreen("home");
+</script>
+</body>
+</html>
